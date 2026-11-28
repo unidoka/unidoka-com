@@ -10,6 +10,7 @@ import {
 import { uploadImage } from "@/utils/api/uploads";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const GALLERY_ASPECTS = [
   { value: "1:1", label: "1:1", className: "aspect-square" },
@@ -84,6 +85,72 @@ export function VideoNodeView({ node, deleteNode, updateAttributes, editor }: an
   );
 }
 
+function GalleryMedia({
+  src,
+  alt,
+  video,
+  controls,
+  aspectClass,
+  objectClass,
+}: {
+  src: string;
+  alt: string;
+  video: boolean;
+  controls: boolean;
+  aspectClass: string;
+  objectClass: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const auto = aspectClass === "h-auto";
+
+  // A cached image can be complete before React attaches the listener,
+  // so check the element itself instead of waiting for onLoad.
+  const attach = (element: HTMLImageElement | HTMLVideoElement | null) => {
+    if (!element) return;
+    if (element instanceof HTMLImageElement) {
+      if (element.complete && element.naturalWidth > 0) setLoaded(true);
+    } else if (element.readyState >= 2) {
+      setLoaded(true);
+    }
+  };
+
+  const mediaClass = cn(
+    "relative z-10 transition-opacity duration-500",
+    auto ? "h-auto w-full" : "size-full",
+    objectClass,
+    loaded ? "opacity-100" : "pointer-events-none opacity-0",
+  );
+
+  return (
+    <div className={cn("relative bg-(--bg)", auto ? "min-h-40" : aspectClass)}>
+      <Skeleton aria-hidden className="absolute inset-0 rounded-none" />
+      {video ? (
+        <video
+          ref={attach}
+          src={src}
+          autoPlay
+          loop
+          muted
+          playsInline
+          controls={controls}
+          onLoadedData={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={mediaClass}
+        />
+      ) : (
+        <img
+          ref={attach}
+          src={src}
+          alt={alt}
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={cn(mediaClass, "cursor-zoom-in")}
+        />
+      )}
+    </div>
+  );
+}
+
 export function GalleryNodeView({ node, deleteNode, updateAttributes, editor }: any) {
   const {
     images = [],
@@ -110,13 +177,11 @@ export function GalleryNodeView({ node, deleteNode, updateAttributes, editor }: 
     "aspect-[4/3]";
   const objectClass = aspect === "auto" ? "object-contain" : "object-cover";
   const colsClass =
-    images.length === 1
+    images.length === 1 || columns === 1
       ? "grid-cols-1"
-      : columns === 1
-        ? "grid-cols-1"
-        : columns === 2
-          ? "grid-cols-2"
-          : "grid-cols-3";
+      : columns === 2
+        ? "grid-cols-1 sm:grid-cols-2"
+        : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
   const widthClass =
     width === "full"
       ? editable
@@ -196,29 +261,16 @@ export function GalleryNodeView({ node, deleteNode, updateAttributes, editor }: 
               const video = isVideoSrc(src);
               return (
                 <div key={`${src}-${idx}`} className="group/item relative bg-(--bg)">
-                  {video ? (
-                    <video
-                      src={src}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      controls={videoControls}
-                      className={cn("w-full", aspectClass, objectClass)}
-                    />
-                  ) : (
-                    <img
-                      src={src}
-                      alt={captions[idx] || ""}
-                      className={cn(
-                        "w-full cursor-zoom-in",
-                        aspectClass,
-                        objectClass,
-                      )}
-                    />
-                  )}
+                  <GalleryMedia
+                    src={src}
+                    alt={captions[idx] || ""}
+                    video={video}
+                    controls={videoControls}
+                    aspectClass={aspectClass}
+                    objectClass={objectClass}
+                  />
                   {editable && (
-                    <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover/item:opacity-100">
+                    <div className="absolute top-2 right-2 z-20 flex gap-1 opacity-0 transition-opacity group-hover/item:opacity-100">
                       {!video && (
                         <button
                           type="button"
@@ -244,7 +296,7 @@ export function GalleryNodeView({ node, deleteNode, updateAttributes, editor }: 
                     </div>
                   )}
                   {captions[idx] && (
-                    <div className="absolute right-0 bottom-0 left-0 truncate bg-black/60 p-2 text-xs text-white">
+                    <div className="absolute right-0 bottom-0 left-0 z-20 truncate bg-black/60 p-2 text-xs text-white">
                       {captions[idx]}
                     </div>
                   )}
