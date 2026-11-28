@@ -3,10 +3,10 @@
   "skills": {
     "bash-mode": {
       "source": "niyazgim/bash-mode",
-      "commit": "934819a714ae00a72233d36f4bd4888f4edf7e4a",
+      "commit": "cb449411f648ff2d032f68263f6be30d15cf8f82",
       "sourceType": "github",
       "skillPath": ".agents/bash-mode/SKILL.md",
-      "computedHash": "5704dac76a36a7adc8dc8baa4ccde08877903bea9129f8f85f55f9df554e5cec"
+      "computedHash": "7b768ed0ec202049d642d0caa3980d2e81ebeb83ebe028d7541dc27ff4ab17e7"
     },
     "design-taste-frontend": {
       "source": "Leonxlnx/taste-skill",

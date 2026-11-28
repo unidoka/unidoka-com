@@ -1,5 +1,6 @@
 ---
 name: bash-mode
+disable-model-invocation: true
 description: "Base skill that in combination with tools like (https://repomix.com) transforms almost any modern AI (even chat versions outside harnesses) into bash-mode AI-agents that knows where to and how to write a code"
 ---
 
