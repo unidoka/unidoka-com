@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode, type Ref } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
 import Image from "next/image";
 import {
   motion,
@@ -11,6 +11,7 @@ import {
   type MotionStyle,
 } from "motion/react";
 import { cn } from "@/lib/utils";
+import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 
 interface CoverMediaProps {
   imageSrc?: string | null;
@@ -110,11 +111,37 @@ function CoverMediaView({
   innerStyle,
   reveal = false,
 }: CoverMediaViewProps) {
+  // Remember which sources failed instead of a boolean, so changing the
+  // source automatically retries without an effect.
+  const [brokenKey, setBrokenKey] = useState<string | null>(null);
+  const mediaKey = `${imageSrc ?? ""}::${videoSrc ?? ""}`;
+  const broken = brokenKey === mediaKey;
   const hasImage = Boolean(imageSrc?.trim());
   const hasVideo = Boolean(videoSrc?.trim());
   const useVideo = hasVideo && (!preferImage || !hasImage);
 
-  if (!hasImage && !hasVideo) return <>{fallback}</>;
+  if (!hasImage && !hasVideo) {
+    return (
+      <div
+        ref={outerRef}
+        style={fill ? undefined : { aspectRatio: String(aspect) }}
+        className={cn(
+          "w-full overflow-hidden",
+          fill ? "absolute inset-0 h-full" : "relative",
+          className,
+        )}
+      >
+        <div
+          className={cn(
+            "relative h-full w-full overflow-hidden bg-(--card)",
+            bordered && "border border-(--outline)",
+          )}
+        >
+          {fallback ?? <ImagePlaceholder label={alt} />}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -140,7 +167,9 @@ function CoverMediaView({
           bordered && "border border-(--outline)",
         )}
       >
-        {useVideo ? (
+        {broken ? (
+          fallback ?? <ImagePlaceholder />
+        ) : useVideo ? (
           <video
             src={videoSrc ?? ""}
             poster={hasImage ? imageSrc ?? undefined : undefined}
@@ -148,6 +177,10 @@ function CoverMediaView({
             muted
             loop
             playsInline
+            onError={() => {
+              setBrokenKey(mediaKey);
+              onImageError?.();
+            }}
             className={cn(
               "absolute inset-0 h-full w-full object-cover",
               mediaClassName,
@@ -161,7 +194,10 @@ function CoverMediaView({
             sizes={sizes}
             quality={quality}
             priority={priority}
-            onError={onImageError}
+            onError={() => {
+              setBrokenKey(mediaKey);
+              onImageError?.();
+            }}
             className={cn("object-cover", mediaClassName)}
           />
         )}

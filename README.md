@@ -112,7 +112,7 @@ docker compose --profile prod exec main-service alembic upgrade head
 | `main-db` | PostgreSQL 15 | `backend/docker-compose.yml` |
 | `valkey` | Cache / rate limits / OTPs | `backend/docker-compose.yml` |
 | `next-js` | Next.js standalone | `website/docker-compose.yml` |
-| `backup` | Encrypted DB + media backups to S3 | `backup/docker-compose.yml` |
+| `backup` | Encrypted DB + media backups to S3 or WebDAV | `backup/docker-compose.yml` |
 
 Stop prod:
 
@@ -123,7 +123,7 @@ docker compose --profile prod down
 ### Backups
 
 The `backup` sidecar dumps the database, uploads the dump plus the
-`storage/` media directory to S3-compatible storage with restic
+`storage/` media directory to S3-compatible storage or WebDAV with restic
 (client-side encrypted, deduplicated, daily with retention), and
 verifies repository integrity weekly. It mounts media read-only and
 reads only the backup-related `.env` values.

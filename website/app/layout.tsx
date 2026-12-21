@@ -8,6 +8,7 @@ import UserProvider from "@/entities/user/model/user-context";
 import ClientRootLayout from "./client-layout";
 import { CookieConsent } from "@/components/layout/marketing/cookie-consent";
 import { YandexMetrika } from "@/components/layout/marketing/yandex-metrika";
+import { ImageFallback } from "@/components/ui/image-fallback";
 
 export const Geist = localFont({
   src: "../public/fonts/Geist-VariableFont_wght.woff2",
@@ -155,6 +156,7 @@ try {
           </LanguageProvider>
         </ThemeProvider>
         <YandexMetrika />
+        <ImageFallback />
       </body>
     </html>
   );

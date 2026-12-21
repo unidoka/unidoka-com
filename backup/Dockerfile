@@ -6,7 +6,8 @@
 # and integrity checks — the object store never sees plaintext.
 FROM postgres:15-alpine
 
-RUN apk add --no-cache restic tzdata
+# rclone provides the backend restic lacks natively (WebDAV).
+RUN apk add --no-cache restic tzdata rclone
 
 COPY common.sh /usr/local/lib/backup/common.sh
 COPY backup.sh restore.sh entrypoint.sh healthcheck.sh /usr/local/bin/

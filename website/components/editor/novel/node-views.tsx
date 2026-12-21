@@ -11,6 +11,7 @@ import { uploadImage } from "@/utils/api/uploads";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 
 const GALLERY_ASPECTS = [
   { value: "1:1", label: "1:1", className: "aspect-square" },
@@ -101,16 +102,25 @@ function GalleryMedia({
   objectClass: string;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const loadedRef = useRef(false);
   const auto = aspectClass === "h-auto";
 
+  const markLoaded = () => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    setLoaded(true);
+  };
+
   // A cached image can be complete before React attaches the listener,
-  // so check the element itself instead of waiting for onLoad.
+  // so check the element itself. The ref guard keeps this idempotent:
+  // refs re-attach on every render and must never schedule work then.
   const attach = (element: HTMLImageElement | HTMLVideoElement | null) => {
-    if (!element) return;
+    if (!element || loadedRef.current) return;
     if (element instanceof HTMLImageElement) {
-      if (element.complete && element.naturalWidth > 0) setLoaded(true);
+      if (element.complete && element.naturalWidth > 0) markLoaded();
     } else if (element.readyState >= 2) {
-      setLoaded(true);
+      markLoaded();
     }
   };
 
@@ -124,7 +134,9 @@ function GalleryMedia({
   return (
     <div className={cn("relative bg-(--bg)", auto ? "min-h-40" : aspectClass)}>
       <Skeleton aria-hidden className="absolute inset-0 rounded-none" />
-      {video ? (
+      {failed ? (
+        <ImagePlaceholder className="absolute inset-0 z-10" label={alt} />
+      ) : video ? (
         <video
           ref={attach}
           src={src}
@@ -133,8 +145,11 @@ function GalleryMedia({
           muted
           playsInline
           controls={controls}
-          onLoadedData={() => setLoaded(true)}
-          onError={() => setLoaded(true)}
+          onLoadedData={markLoaded}
+          onError={() => {
+            setFailed(true);
+            markLoaded();
+          }}
           className={mediaClass}
         />
       ) : (
@@ -142,8 +157,11 @@ function GalleryMedia({
           ref={attach}
           src={src}
           alt={alt}
-          onLoad={() => setLoaded(true)}
-          onError={() => setLoaded(true)}
+          onLoad={markLoaded}
+          onError={() => {
+            setFailed(true);
+            markLoaded();
+          }}
           className={cn(mediaClass, "cursor-zoom-in")}
         />
       )}
@@ -305,8 +323,11 @@ export function GalleryNodeView({ node, deleteNode, updateAttributes, editor }: 
             })}
           </div>
         ) : (
-          <div className="px-4 py-10 text-center text-body-4 text-(--on-bg-low)">
-            Нет изображений
+          <div className="relative min-h-40">
+            <ImagePlaceholder
+              className="absolute inset-0"
+              text="Нет изображений"
+            />
           </div>
         )}
 

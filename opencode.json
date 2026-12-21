@@ -23,12 +23,24 @@
     }
   ],
   "mcp": {
-    "codebase-memory": {
-      "type": "local",
-      "command": [
-        "/home/agent/.local/bin/codebase-memory-mcp"
-      ],
-      "enabled": true
+    "servers": {
+      "codebase-memory": {
+        "type": "local",
+        "command": [
+          "/home/agent/.local/bin/codebase-memory-mcp"
+        ]
+      },
+      "calendar": {
+        "type": "remote",
+        "url": "https://calendarmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "{env:GOOGLE_CALENDAR_CLIENT_ID}",
+          "client_secret": "{env:GOOGLE_CALENDAR_CLIENT_SECRET}",
+          "scope": "https://www.googleapis.com/auth/calendar",
+          "callback_port": 19876,
+          "redirect_uri": "http://127.0.0.1:19876/callback"
+        }
+      }
     }
   }
 }

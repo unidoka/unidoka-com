@@ -1,7 +1,7 @@
 # Backups
 
 Encrypted, scheduled backups of production data to S3-compatible object
-storage. Runs as a sidecar container (`backup`) next to the database.
+storage or WebDAV. Runs as a sidecar container (`backup`) next to the database.
 
 | Data | How | Why |
 |---|---|---|
@@ -22,6 +22,8 @@ Retention: 7 daily, 4 weekly, 6 monthly snapshots (`restic forget
 snapshots but are still recoverable from older ones.
 
 ## 1. Create the bucket
+
+Skip this step and step 2 if you use WebDAV (see step 4).
 
 Use any S3-compatible provider (Yandex Object Storage, VK Cloud,
 Selectel, AWS, Backblaze B2, MinIO). Use a bucket that is **not** the
@@ -99,6 +101,72 @@ chmod 600 .env
 ```
 
 The service reads only these values — not the rest of `.env`.
+
+### WebDAV instead of S3
+
+restic has no WebDAV driver, so the sidecar uses restic's `rclone:`
+backend with rclone's WebDAV driver (rclone is installed in the image).
+Nothing else changes: encryption, retention and restores work the same.
+
+Leave the `BACKUP_S3_*` values empty and set:
+
+```dotenv
+WEBDAV_URL=https://cloud.example.com/remote.php/dav/files/backup
+WEBDAV_USER=backup
+WEBDAV_PASSWORD=<app password>
+WEBDAV_VENDOR=nextcloud   # nextcloud | owncloud | sharepoint | other
+WEBDAV_PATH=unidoka-backups
+```
+
+Leave `RESTIC_REPOSITORY` empty and it becomes
+`rclone:webdav:<WEBDAV_PATH>`; set it explicitly if you prefer. At startup
+the container writes `/tmp/rclone.conf` from these variables (`chmod 600`)
+and exports `RCLONE_CONFIG`, so there is no rclone config file to manage.
+
+Use an app password where the provider offers one (Nextcloud, for
+example), not the account login password. WebDAV is slower than S3 for
+many small objects, and whether old versions survive depends on the
+provider — enable server-side versioning if it exists.
+
+#### Mail.ru Cloud
+
+Mail.ru exposes WebDAV at `https://webdav.cloud.mail.ru` and has required
+an app password since 2022:
+
+```dotenv
+WEBDAV_URL=https://webdav.cloud.mail.ru
+WEBDAV_USER=you@mail.ru
+WEBDAV_PASSWORD=<app password>
+WEBDAV_VENDOR=other
+WEBDAV_PATH=unidoka-backups
+```
+
+Create the app password at `account.mail.ru/user/2-step-auth/passwords`
+and give it Cloud access only. Do not use the broader "Full access to
+Mail, Cloud and Calendar" scope: rclone's native `mailru` backend needs
+that scope, which is why WebDAV is the narrower choice here.
+
+The free plan is 8 GB total for mail and cloud. Check the dump plus
+`du -sh backend/services/main-service/storage` before relying on it.
+
+#### What the credentials can reach
+
+`WEBDAV_PATH` decides where restic writes; it is not a permission
+boundary. WebDAV credentials are account-wide, so anyone who reads `.env`
+can use the same app password to list, download or delete every file in
+that cloud. The container itself only addresses `<WEBDAV_PATH>`, but the
+password is not limited to it.
+
+Options, best first:
+
+- S3 with the bucket-scoped IAM policy above — true least privilege.
+- A dedicated account used only for backups (works for WebDAV/Mail.ru).
+- A revocable app password plus a rotation habit.
+
+restic encrypts before upload, so storage credentials alone cannot read
+the backups — but they can delete them. Keep `RESTIC_PASSWORD` out of the
+cloud.
+
 
 ## 5. Start it
 
@@ -200,6 +268,8 @@ adds and overwrites, so existing files are not removed.
 | `RESTIC_REPOSITORY is not set` | Missing env vars, or compose was run outside the repo root |
 | 403 / signature errors | Wrong endpoint, region or keys |
 | `wrong password or no key found` | `RESTIC_PASSWORD` does not match the repository |
+| `WebDAV 401 / 403` | Wrong `WEBDAV_USER`/`WEBDAV_PASSWORD`; use an app password if offered |
+| `rclone: command not found` | Stale image; rebuild with `docker compose --profile prod build backup` |
 | `could not connect to server` | `main-db` is not healthy; `depends_on` should prevent it |
 | Healthcheck unhealthy but logs look fine | Last success is older than two intervals; check `docker compose --profile prod logs backup` |
 | First backup is slow | Media upload + initial dedup index; subsequent runs are incremental |

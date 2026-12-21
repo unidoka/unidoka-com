@@ -2945,3 +2945,16 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
     animation: none;
   }
 }
+
+/* Broken images (swapped to a transparent pixel by
+   components/ui/image-fallback.tsx) collapse to the same flat surface
+   as <ImagePlaceholder>, so a 404 never shows the broken-image glyph.
+   The label is an SVG layer because a replaced <img> cannot host text. */
+img[data-image-fallback] {
+  background-color: var(--bg-disabled);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAyNDAgMjAiPjx0ZXh0IHg9IjEyMCIgeT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLHN5c3RlbS11aSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEwIiBsZXR0ZXItc3BhY2luZz0iMS42IiBmaWxsPSIjOGE4Zjk4Ij7QndCV0KIg0JjQl9Ce0JHQoNCQ0JbQldCd0JjQrzwvdGV4dD48L3N2Zz4=");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(60%, 12rem) auto;
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
