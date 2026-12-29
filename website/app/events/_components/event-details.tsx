@@ -19,12 +19,21 @@ import {
   MapPin,
   User as UserIcon,
   Clock,
+  MagnifyingGlassIcon,
+  UsersThree,
 } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { siteOrigin } from "@/utils/events-seo";
 import { shortId } from "@/utils/short-id";
 import { colorForOrganizer } from "./organizer-meta";
 import { parseEventDate } from "./date-utils";
 import { MapLinks } from "./map-links";
+import {
+  buildTeamMessage,
+  eventCalendarType,
+  telegramGroupUrl,
+  type TeamMessageKind,
+} from "./team-chat";
 import type { EventDetail, EventListItem } from "@/utils/api/events";
 import { useLanguage } from "@/providers/language-provider";
 import { cn } from "@/lib/utils";
@@ -65,8 +74,8 @@ export function EventDetails({ event, onOpenChange }: Props) {
   }
 
   const color = colorForOrganizer(event.organizer);
-  const start = parseEventDate(event.start_at);
-  const end = parseEventDate(event.end_at);
+  const start = parseEventDate(event.start_at, event.is_all_day);
+  const end = parseEventDate(event.end_at, event.is_all_day);
   const isAllDay = !!event.is_all_day;
   const locationQuery = [event.location_name, event.address, event.city]
     .filter(Boolean)
@@ -78,6 +87,18 @@ export function EventDetails({ event, onOpenChange }: Props) {
   const fullDescription = (event as EventDetail).description;
   const shareUrl = `${siteOrigin()}${lang === "en" ? "/en" : ""}/events/${shortId(event.id)}/${event.slug}`;
   const eventHref = `${lang === "en" ? "/en" : ""}/events/${shortId(event.id)}/${event.slug}`;
+  const groupUrl = telegramGroupUrl();
+  const calendarType = eventCalendarType(event);
+
+  const copyTeamMessage = async (kind: TeamMessageKind) => {
+    const message = buildTeamMessage(kind, calendarType, shareUrl);
+    try {
+      await navigator.clipboard.writeText(message);
+      toast.success(t("events.details.team_copied"));
+    } catch {
+      toast.error(t("events.share.copy_failed"));
+    }
+  };
 
   const author = event.submitted_by;
   const authorName = author
@@ -240,7 +261,29 @@ export function EventDetails({ event, onOpenChange }: Props) {
           <Button variant="text" onClick={() => onOpenChange(false)} className="w-full sm:w-auto order-2 sm:order-1">
             {t("events.details.close")}
           </Button>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center order-1 sm:order-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end order-1 sm:order-2">
+            <Button variant="outlined" asChild className="w-full sm:w-auto">
+              <a
+                href={groupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => copyTeamMessage("create")}
+              >
+                <UsersThree className="size-4" />
+                {t("events.details.create_team")}
+              </a>
+            </Button>
+            <Button variant="outlined" asChild className="w-full sm:w-auto">
+              <a
+                href={groupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => copyTeamMessage("search")}
+              >
+                <MagnifyingGlassIcon className="size-4" />
+                {t("events.details.search_team")}
+              </a>
+            </Button>
             <ShareEventDialog
               title={event.title.replace(/<[^>]*>?/gm, "")}
               url={shareUrl}

@@ -4,13 +4,13 @@ import { usePathname } from "next/navigation";
 import Logo from "@/components/layout/logo/logo";
 import { Button } from "@/components/ui/button";
 import { NavLink } from "./nav-link";
-import { User, CaretLeftIcon } from "@phosphor-icons/react";
+import { User, CaretLeftIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useUser } from "@/entities/user/model/user-context";
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminSecret } from "@/hooks/use-admin-secret";
-import { crossSubdomainUrl, rootDomainUrl } from "@/utils/root-domain";
+import { crossSubdomainUrl, currentSubdomain, rootDomainUrl } from "@/utils/root-domain";
 import { useLanguage } from "@/providers/language-provider";
 import { ORDER_CYCLE_KEYS } from "@/entities/i18n/header";
 import { FloatingMenu } from "./floating-menu";
@@ -22,6 +22,7 @@ import { AmorfaLogo } from "@/components/icons/logotypes/amorfa-logo";
 import { VershinyLogoIcon } from "@/components/icons/logotypes/vershiny-logo-icon";
 import AnimatedAmorfaLogo from "@/components/icons/logotypes/animated-amorfa-logo";
 import { GrowSpecialIcon } from "@/components/icons/special/grow-special-icon";
+import { GlobalSearchDialog } from "@/components/layout/search/global-search-dialog";
 
 interface NavItem {
   href: string;
@@ -84,7 +85,18 @@ export default function Header() {
   }, []);
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [isPrivateArea, setIsPrivateArea] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname() || "";
+
+  useEffect(() => {
+    setIsPrivateArea(
+      /^\/(admin|app)(\/|$)/.test(pathname) ||
+        currentSubdomain() === "admin" ||
+        currentSubdomain() === "app",
+    );
+  }, [pathname]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -198,6 +210,20 @@ export default function Header() {
               ))}
             </nav>
 
+            {!isPrivateArea && (
+              <Button
+                variant="text"
+                size="icon-small"
+                shape="square"
+                className="size-9 rounded-xl hover:bg-(--state-hover) transition-colors"
+                onClick={() => setSearchOpen(true)}
+                aria-label={tr("search.trigger", "Поиск по сайту")}
+                title={tr("search.trigger", "Поиск по сайту")}
+              >
+                <MagnifyingGlassIcon className="size-[18px]" />
+              </Button>
+            )}
+
             {isLoading ? (
               <Skeleton className="size-9 rounded-xl ml-1" />
             ) : (
@@ -304,6 +330,9 @@ export default function Header() {
 
         </Container>
       </div>
+      {!isPrivateArea && (
+        <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
+      )}
     </header>
   );
 }

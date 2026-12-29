@@ -3,7 +3,9 @@
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
-import { VershinyLogoMono } from "@/components/icons/logotypes/vershiny-logo-mono";
+import { VershinyLogo } from "@/components/icons/logotypes/vershiny-logo";
+import { VERSHINY_LOGO_MONO_PATHS } from "@/components/icons/logotypes/vershiny-logo-paths";
+import { BrailleLifeLogo } from "@/components/layout/logo/braille-life-logo";
 import { useLanguage } from "@/providers/language-provider";
 
 const JOIN_URL = "https://t.me/+cgrvXV-BbBJmMzYy";
@@ -20,53 +22,52 @@ export function CtaSection() {
 
   return (
     <section className="py-24 md:py-32">
-      <Container >
-        <div className="relative overflow-hidden rounded-none border border-(--outline) bg-(--card) p-8 md:p-14">
-          <VershinyLogoMono
-            className="pointer-events-none absolute -right-8 -bottom-8 h-56 w-auto opacity-[0.05]!"
-            aria-hidden
+      <Container>
+        <div className="relative isolate overflow-hidden px-4 py-16 sm:px-8 md:py-24">
+          <BrailleLifeLogo
+            paths={VERSHINY_LOGO_MONO_PATHS}
+            viewBox="0 0 1200 300"
+            accent="#336DFF"
+            className="pointer-events-none absolute left-1/2 top-1/2 -z-10 w-[min(1100px,150%)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-[0.08] text-(--on-bg-high)"
           />
 
-          <div className="relative grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-            <div className="min-w-0">
-              <h2 className="mb-5 break-words text-display-5 leading-[1.05] [overflow-wrap:anywhere] sm:text-display-3 md:text-display-2">
-                {t("vershiny.cta_title")}
-              </h2>
-              <p className="mb-8 max-w-[520px] break-words text-body-2 leading-relaxed text-(--on-bg-medium)">
-                {t("vershiny.cta_subtitle")}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button size="large" asChild>
-                  <a href={JOIN_URL} target="_blank" rel="noopener noreferrer">
-                    {t("vershiny.cta_join")}
-                    <ArrowRight />
-                  </a>
-                </Button>
-                <Button size="large" variant="outlined" asChild>
-                  <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
-                    {t("vershiny.cta_contact")}
-                    <ArrowUpRight />
-                  </a>
-                </Button>
-              </div>
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+            <VershinyLogo className="mb-8 h-6 w-auto sm:h-7" />
+            <h2 className="break-words text-display-5 leading-[1.05] [overflow-wrap:anywhere] sm:text-display-3 md:text-display-2">
+              {t("vershiny.cta_title")}
+            </h2>
+            <p className="mt-5 max-w-xl break-words text-body-2 leading-relaxed text-(--on-bg-medium)">
+              {t("vershiny.cta_subtitle")}
+            </p>
+
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
+              <Button size="large" asChild>
+                <a href={JOIN_URL} target="_blank" rel="noopener noreferrer">
+                  {t("vershiny.cta_join")}
+                  <ArrowRight />
+                </a>
+              </Button>
+              <Button size="large" variant="text" asChild>
+                <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
+                  {t("vershiny.cta_contact")}
+                  <ArrowUpRight />
+                </a>
+              </Button>
             </div>
 
-            <div className="flex flex-col justify-end">
-              <ul>
-                {SOCIALS.map((s) => (
-                  <li key={s.label}>
-                    <a
-                      href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center justify-between gap-4 border-b border-(--outline) py-4 text-body-2 text-(--on-bg-high) transition-opacity hover:opacity-70"
-                    >
-                      <span>{s.label}</span>
-                      <ArrowUpRight className="size-4 opacity-40 transition-opacity group-hover:opacity-100" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-body-4 text-(--on-bg-medium)">
+              {SOCIALS.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 underline-offset-4 transition-colors hover:text-(--on-bg-high) hover:underline"
+                >
+                  {s.label}
+                  <ArrowUpRight className="size-3 opacity-50" />
+                </a>
+              ))}
             </div>
           </div>
         </div>

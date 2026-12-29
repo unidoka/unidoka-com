@@ -14,7 +14,7 @@ export default async function EventsPage() {
   const locale = await getLocale();
   const isEn = locale === "en";
   const siteUrl = siteOrigin();
-  const events = await fetchPublishedEventsServer({ locale, limit: 200 });
+  const events = await fetchPublishedEventsServer({ locale });
   const itemList = buildEventListJsonLd(events, locale, siteUrl);
   const listTitle =
     translations[locale]?.["events.title"] ??
@@ -28,12 +28,14 @@ export default async function EventsPage() {
           __html: JSON.stringify(itemList).replace(/</g, "\\u003c"),
         }}
       />
-      <EventsCalendar locale={locale} />
+      <h1 className="sr-only">
+        {isEn ? "Unidoka events calendar" : "Календарь событий Unidoka"}
+      </h1>
+      <EventsCalendar locale={locale} initialEvents={events} />
       <EventsTextList
         events={events}
         locale={locale}
         title={listTitle}
-        limit={50}
       />
     </>
   );

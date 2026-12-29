@@ -36,8 +36,8 @@ function eventLine(event: EventListItem, siteUrl: string, locale: "ru" | "en") {
 export async function GET() {
   const siteUrl = siteOrigin();
   const [ruEvents, enEvents, ruFeeds, enFeeds] = await Promise.all([
-    fetchPublishedEventsServer({ locale: "ru", limit: 200 }),
-    fetchPublishedEventsServer({ locale: "en", limit: 200 }),
+    fetchPublishedEventsServer({ locale: "ru" }),
+    fetchPublishedEventsServer({ locale: "en" }),
     fetchIcalFeedsServer("ru"),
     fetchIcalFeedsServer("en"),
   ]);
@@ -87,7 +87,7 @@ export async function GET() {
   return new Response(lines.join("\n"), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "Cache-Control": "public, max-age=1200, s-maxage=1200",
     },
   });
 }

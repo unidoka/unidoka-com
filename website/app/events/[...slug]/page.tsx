@@ -359,7 +359,7 @@ export default async function EventPage({
     if (byId) {
       redirect(localePath(`/events/${shortId(byId.id)}/${byId.slug}`, locale));
     }
-    const all = await fetchPublishedEventsServer({ locale, limit: 1000 });
+    const all = await fetchPublishedEventsServer({ locale });
     const matched = all.find((candidate) => shortId(candidate.id) === id);
     if (matched) {
       redirect(
@@ -412,8 +412,8 @@ export default async function EventPage({
     ],
   };
 
-  const start = parseEventDate(event.start_at);
-  const end = parseEventDate(event.end_at);
+  const start = parseEventDate(event.start_at, event.is_all_day);
+  const end = parseEventDate(event.end_at, event.is_all_day);
   const locationQuery = [event.location_name, event.address, event.city]
     .map((part) => plainText(part))
     .filter(Boolean)
@@ -450,7 +450,7 @@ export default async function EventPage({
     })
     : { content: null };
 
-  const catalog = await fetchPublishedEventsServer({ locale, limit: 200 });
+  const catalog = await fetchPublishedEventsServer({ locale });
   const currentCategories = new Set(event.categories ?? []);
   const recommendations: EventListItem[] = catalog
     .filter((candidate) => candidate.id !== event.id)
@@ -666,7 +666,7 @@ export default async function EventPage({
               </h2>
               <ul className="divide-y divide-(--outline)">
                 {recommendations.map((item) => {
-                  const itemStart = parseEventDate(item.start_at);
+                  const itemStart = parseEventDate(item.start_at, item.is_all_day);
                   return (
                     <li key={item.id} className="py-4">
                       <Link

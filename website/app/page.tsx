@@ -69,7 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Home() {
   return (
     <>
-      <HeroSection ascii={getLogoAscii()} />
+      <HeroSection mask={getLogoAscii()} />
       <ScrollReveal threshold={0.05}>
         <HowWeDoItSection />
       </ScrollReveal>

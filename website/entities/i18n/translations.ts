@@ -16,6 +16,7 @@ import { homeTranslations } from './home';
 import { orderTranslations } from './order';
 import { profileTranslations } from './profile';
 import { projectsTranslations } from './projects';
+import { searchTranslations } from './search';
 import { servicesTranslations } from './services';
 import { solutionsTranslations } from './solutions';
 import { vershinyTranslations } from './vershiny';
@@ -39,6 +40,7 @@ const translations: Record<Language, Record<string, string>> = {
     ...orderTranslations.en,
     ...profileTranslations.en,
     ...projectsTranslations.en,
+    ...searchTranslations.en,
     ...servicesTranslations.en,
     ...solutionsTranslations.en,
     ...vershinyTranslations.en,
@@ -61,6 +63,7 @@ const translations: Record<Language, Record<string, string>> = {
     ...orderTranslations.ru,
     ...profileTranslations.ru,
     ...projectsTranslations.ru,
+    ...searchTranslations.ru,
     ...servicesTranslations.ru,
     ...solutionsTranslations.ru,
     ...vershinyTranslations.ru,

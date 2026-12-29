@@ -64,7 +64,7 @@ export function MiniMonth({ month, selected, eventDays, onMonthChange, onSelect 
           const inMonth = isSameMonth(d, month);
           const isSel = isSameDay(d, selected);
           const today = isToday(d);
-          const hasEvent = eventDays.has(key);
+          const hasEvent = inMonth && eventDays.has(key);
 
           return (
             <button

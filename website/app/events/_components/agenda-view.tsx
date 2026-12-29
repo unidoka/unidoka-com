@@ -47,8 +47,8 @@ export function AgendaView({ days, onSelectEvent }: Props) {
           <div className="flex flex-col gap-2">
             {events.map((ev) => {
               const color = colorForOrganizer(ev.organizer);
-              const start = parseEventDate(ev.start_at);
-              const end = parseEventDate(ev.end_at);
+              const start = parseEventDate(ev.start_at, ev.is_all_day);
+              const end = parseEventDate(ev.end_at, ev.is_all_day);
 
               // Fix redundant date logic
               const sameDay = start && end ? isSameDay(start, end) : false;

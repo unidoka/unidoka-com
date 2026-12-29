@@ -8,7 +8,7 @@ import {
   CalendarBlank,
   CalendarPlus,
   DotsThree,
-  MagnifyingGlassIcon,
+  InfoIcon,
   Plus,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
@@ -18,6 +18,7 @@ import { MonthYearPicker } from "./month-year-picker";
 import { FilterPanel } from "./filter-panel";
 import { MiniMonth } from "./mini-month";
 import { SubscribeCalendarDialog } from "./subscribe-calendar-dialog";
+import { CalendarInfoDialog } from "./calendar-info-dialog";
 import {
   Dialog,
   DialogContent,
@@ -52,7 +53,6 @@ interface Props {
   eventDays: Set<string>;
   selected: Date;
   onSelectDate: (d: Date) => void;
-  onSearch: () => void;
   locale: EventsLocale;
 }
 
@@ -77,7 +77,6 @@ export function CalendarHeader({
   eventDays,
   selected,
   onSelectDate,
-  onSearch,
   locale,
 }: Props) {
   const { lang, t } = useLanguage();
@@ -87,6 +86,7 @@ export function CalendarHeader({
   const isSameMonth = startDay.getMonth() === endDay.getMonth();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
 
   const weekTitle = isSameMonth
@@ -143,6 +143,16 @@ export function CalendarHeader({
       </div>
 
       <div className="order-2 ml-auto flex shrink-0 items-center gap-1 lg:order-3">
+        <Button
+          variant="text"
+          size="icon-medium"
+          aria-label={t("events.calendar.info")}
+          title={t("events.calendar.info")}
+          onClick={() => setInfoOpen(true)}
+        >
+          <InfoIcon className="size-5" />
+        </Button>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -155,13 +165,6 @@ export function CalendarHeader({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[210px]">
-            <DropdownMenuItem
-              onSelect={onSearch}
-              className="gap-2 px-2 py-2 text-body-4"
-            >
-              <MagnifyingGlassIcon className="size-4" />
-              {t("events.search.trigger")}
-            </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => setSubscribeOpen(true)}
               className="gap-2 px-2 py-2 text-body-4"
@@ -214,6 +217,8 @@ export function CalendarHeader({
         open={subscribeOpen}
         onOpenChange={setSubscribeOpen}
       />
+
+      <CalendarInfoDialog open={infoOpen} onOpenChange={setInfoOpen} />
 
       <Dialog open={dateOpen} onOpenChange={setDateOpen}>
         <DialogContent className="w-auto p-3 sm:max-w-fit" showCloseButton={false}>

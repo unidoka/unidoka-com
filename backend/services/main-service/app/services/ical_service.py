@@ -98,6 +98,9 @@ _ICAL_MAX_BYTES = int(
     os.getenv("PUBLIC_ICAL_MAX_BYTES", str(5 * 1024 * 1024))
 )
 _ICAL_CACHE_TTL = int(os.getenv("PUBLIC_ICAL_CACHE_TTL", "900"))
+_ICAL_REFRESH_INTERVAL = int(
+    os.getenv("PUBLIC_ICAL_REFRESH_INTERVAL", "1200")
+)
 _ICAL_WINDOW_BACK_DAYS = int(os.getenv("PUBLIC_ICAL_WINDOW_BACK_DAYS", "365"))
 _ICAL_WINDOW_FWD_DAYS = int(os.getenv("PUBLIC_ICAL_WINDOW_FWD_DAYS", "730"))
 
@@ -837,6 +840,37 @@ async def get_cached_events(
     out = list(merged.values())
     out.sort(key=lambda e: (e["start_at"] is None, _sort_instant(e["start_at"])))
     return out
+
+
+async def refresh_cache() -> int:
+    """Refresh every configured feed, even with no incoming requests.
+
+    Runs from the application startup loop so events added to the public
+    iCal feeds become visible to SSR pages and the sitemap without
+    waiting for a visitor to trigger the on-demand cache.
+    """
+    total = 0
+    for locale in ("ru", "en"):
+        try:
+            events = await get_cached_events(locale, force=True)
+            total += len(events)
+        except Exception as exc:
+            logger.warning("iCal background refresh failed (%s): %s", locale, exc)
+    return total
+
+
+async def refresh_cache_loop() -> None:
+    if _ICAL_REFRESH_INTERVAL <= 0:
+        return
+    while True:
+        try:
+            count = await refresh_cache()
+            logger.info("iCal cache refreshed: %d events", count)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning("iCal refresh loop error: %s", exc)
+        await asyncio.sleep(_ICAL_REFRESH_INTERVAL)
 
 
 def find_event(events: list[dict], slug_or_id: str) -> Optional[dict]:

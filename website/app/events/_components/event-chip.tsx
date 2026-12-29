@@ -19,7 +19,7 @@ const stripHtml = (str: string) => str.replace(/<[^>]*>?/gm, '');
 export function EventChip({ event, day, compact, onClick }: Props) {
   const { t } = useLanguage();
   const color = colorForOrganizer(event.organizer);
-  const start = parseEventDate(event.start_at);
+  const start = parseEventDate(event.start_at, event.is_all_day);
   const startsToday = start ? isSameDay(start, day) : false;
   const timeString = event.is_all_day
     ? t("events.calendar.all_day")

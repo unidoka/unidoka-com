@@ -7,7 +7,7 @@ import { shortId } from "@/utils/short-id";
 import { fetchPublicSolutionsServer } from "@/utils/api/solutions";
 import { fetchPublicArticlesServer } from "@/utils/api/articles";
 
-export const revalidate = 3600;
+export const revalidate = 1200;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const SITE_URL = process.env.NEXT_PUBLIC_ROOT_DOMAIN
@@ -189,8 +189,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const [eventsRu, eventsEn, solutions, articles] = await Promise.all([
-      fetchPublishedEventsServer({ locale: "ru", limit: 1000 }),
-      fetchPublishedEventsServer({ locale: "en", limit: 1000 }),
+      fetchPublishedEventsServer({ locale: "ru" }),
+      fetchPublishedEventsServer({ locale: "en" }),
       fetchPublicSolutionsServer({}),
       fetchPublicArticlesServer({}),
     ]);

@@ -20,6 +20,7 @@ from app.api.v1 import (
     articles,
     users,
     marketing,
+    search,
 )
 
 router = APIRouter(prefix="/v1")
@@ -43,3 +44,4 @@ router.include_router(solutions.router)
 router.include_router(articles.router)
 router.include_router(uploads.router)
 router.include_router(users.router)
+router.include_router(search.router)

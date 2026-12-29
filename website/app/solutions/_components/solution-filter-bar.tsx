@@ -17,13 +17,11 @@ import {
 } from "@/utils/api/solutions";
 import { solutionToProject } from "@/utils/solution-to-project";
 import {
-  MagnifyingGlassIcon,
   XIcon,
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { SolutionsSearchDialog } from "./solutions-search-dialog";
 
 export function SolutionFilterBar({
   solutions,
@@ -36,7 +34,6 @@ export function SolutionFilterBar({
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [loading, setLoading] = useState(solutions.length === 0);
 
   useEffect(() => {
@@ -148,19 +145,6 @@ export function SolutionFilterBar({
             <h1 className="text-display-3 leading-[1.05] sm:mr-auto">Наши решения</h1>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Поиск решений"
-                className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-(--outline) px-2.5 text-body-5 text-(--on-bg-low) transition-colors hover:border-(--on-bg-low)/40 hover:text-(--on-bg-high) sm:w-[240px] sm:flex-none lg:w-[280px]"
-              >
-                <MagnifyingGlassIcon className="size-4 shrink-0" />
-                <span className="truncate">Поиск решений…</span>
-                <kbd className="ml-auto rounded border border-(--outline) bg-(--card) px-1.5 py-0.5 font-mono text-[10px]">
-                  ⌘K
-                </kbd>
-              </button>
-
               <Button
                 onClick={() => setDrawerOpen(true)}
                 variant={activeFilterCount > 0 ? "filled" : "text"}
@@ -388,12 +372,6 @@ export function SolutionFilterBar({
           </SheetFooter>
         </SheetContent>
       </Sheet>
-
-      <SolutionsSearchDialog
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        solutions={items}
-      />
     </>
   );
 }

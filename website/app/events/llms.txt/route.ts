@@ -23,7 +23,7 @@ export async function GET() {
   const isEn = locale === "en";
   const siteUrl = siteOrigin();
   const [events, feeds, otherFeeds] = await Promise.all([
-    fetchPublishedEventsServer({ locale, limit: 1000 }),
+    fetchPublishedEventsServer({ locale }),
     fetchIcalFeedsServer(locale),
     fetchIcalFeedsServer(isEn ? "ru" : "en"),
   ]);

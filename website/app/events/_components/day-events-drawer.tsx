@@ -104,8 +104,8 @@ export function DayEventsDrawer({ day, events, onClose, onSelectEvent }: Props) 
 function EventCard({ event, onOpen }: { event: EventListItem; onOpen: () => void }) {
   const { lang } = useLanguage();
   const color = colorForOrganizer(event.organizer);
-  const start = parseEventDate(event.start_at);
-  const end = parseEventDate(event.end_at);
+  const start = parseEventDate(event.start_at, event.is_all_day);
+  const end = parseEventDate(event.end_at, event.is_all_day);
 
   const locationText = event.location_name ? stripHtml(event.location_name) : null;
 

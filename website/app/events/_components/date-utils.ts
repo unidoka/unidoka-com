@@ -12,15 +12,42 @@ export const WEEK_OPTS = { weekStartsOn: 1 as const };
 export const KEY_FMT = "yyyy-MM-dd";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_PART = /^(\d{4})-(\d{2})-(\d{2})/;
+
+function parseLocalDate(value: string): Date | null {
+  const match = DATE_PART.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(year, month - 1, day);
+  if (
+    d.getFullYear() !== year ||
+    d.getMonth() !== month - 1 ||
+    d.getDate() !== day
+  ) {
+    return null;
+  }
+  return d;
+}
 
 /**
- * Parse an API date. Date-only strings are parsed as local midnight:
- * `new Date("2026-11-20")` is UTC midnight and renders as the previous
- * day in negative-offset timezones.
+ * Parse an API date. All-day events are calendar dates, not instants:
+ * always take their YYYY-MM-DD wall date so a timezone offset attached
+ * to the payload can never move the event into an adjacent day/month.
+ * Date-only strings follow the same local-midnight rule.
  */
-export function parseEventDate(value?: string | null): Date | null {
+export function parseEventDate(
+  value?: string | null,
+  allDay = false,
+): Date | null {
   if (!value) return null;
-  const d = new Date(DATE_ONLY.test(value) ? `${value}T00:00:00` : value);
+  const trimmed = value.trim();
+  if (allDay || DATE_ONLY.test(trimmed)) {
+    const local = parseLocalDate(trimmed);
+    if (local) return local;
+  }
+  const d = new Date(trimmed);
   return isNaN(d.getTime()) ? null : d;
 }
 
@@ -47,10 +74,10 @@ export function weekGrid(anchor: Date): Date[] {
 export function indexByDay(events: EventListItem[]): Map<string, EventListItem[]> {
   const map = new Map<string, EventListItem[]>();
   for (const ev of events) {
-    const startDate = parseEventDate(ev.start_at);
+    const startDate = parseEventDate(ev.start_at, ev.is_all_day);
     if (!startDate) continue;
     const start = startOfDay(startDate);
-    const endDate = parseEventDate(ev.end_at);
+    const endDate = parseEventDate(ev.end_at, ev.is_all_day);
     // `end_at` is the last visible day, so a multi-day event is painted
     // on every day from start to end inclusive. Malformed ranges still
     // land on the start day instead of disappearing.
@@ -73,7 +100,7 @@ export function monthBounds(events: EventListItem[]): { min: Date; max: Date } {
   const now = new Date();
   if (events.length === 0) return { min: startOfMonth(now), max: endOfMonth(now) };
   const starts = events
-    .map((e) => parseEventDate(e.start_at))
+    .map((e) => parseEventDate(e.start_at, e.is_all_day))
     .filter((d): d is Date => d !== null);
   if (starts.length === 0) return { min: startOfMonth(now), max: endOfMonth(now) };
   let min = starts[0];

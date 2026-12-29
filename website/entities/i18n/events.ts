@@ -39,6 +39,7 @@ export const eventsTranslations: Record<Language, Record<string, string>> = {
     'events.calendar.day_short': 'Day',
     'events.calendar.list_short': 'List',
     'events.calendar.more': 'More',
+    'events.calendar.info': 'About the calendar',
     'events.calendar.add_event': 'Add event',
     'events.calendar.subscribe': 'Subscribe to calendar',
     'events.calendar.prev': 'Previous',
@@ -65,6 +66,20 @@ export const eventsTranslations: Record<Language, Record<string, string>> = {
     'events.details.all_day': 'All day',
     'events.details.no_events': 'No events',
     'events.details.nothing_planned': 'Nothing is planned for this day',
+    'events.details.create_team': 'Create team',
+    'events.details.search_team': 'Find team',
+    'events.details.team_copied': 'Text copied — paste it into the Telegram chat',
+
+    'events.info.title': 'About the events calendar',
+    'events.info.intro':
+      'The Unidoka calendar brings together conferences, forums, hackathons, meetups, internships and competitions in one place. Events come from organizers and the community and are published after moderation.',
+    'events.info.calendar':
+      'Two sections: activities and competitions, with filters by type, city and tag.',
+    'events.info.subscribe':
+      'Subscribe to the calendar in Google, Yandex, Apple, Outlook or another iCal app so dates update automatically.',
+    'events.info.team':
+      'In an event card, create a team or find one: the hashtag and event link are copied to the clipboard and the Telegram chat opens.',
+    'events.info.telegram': 'Open Telegram chat',
 
     'events.subscribe.title': 'Subscribe to calendar',
     'events.subscribe.description':
@@ -84,10 +99,6 @@ export const eventsTranslations: Record<Language, Record<string, string>> = {
     'events.all_empty': 'No published events yet.',
     'events.recommended': 'More events',
     'events.see_in_calendar': 'See all in calendar',
-    'events.search.trigger': 'Search events',
-    'events.search.title': 'Search events',
-    'events.search.placeholder': 'Title, city, tag or organizer…',
-    'events.search.empty': 'No matching events',
 
     'events.share.trigger': 'Share',
     'events.share.title': 'Share event',
@@ -142,6 +153,7 @@ export const eventsTranslations: Record<Language, Record<string, string>> = {
     'events.calendar.day_short': 'Дн',
     'events.calendar.list_short': 'Сп',
     'events.calendar.more': 'Ещё',
+    'events.calendar.info': 'О календаре',
     'events.calendar.add_event': 'Добавить событие',
     'events.calendar.subscribe': 'Подключить календарь',
     'events.calendar.prev': 'Предыдущий',
@@ -168,6 +180,20 @@ export const eventsTranslations: Record<Language, Record<string, string>> = {
     'events.details.all_day': 'Весь день',
     'events.details.no_events': 'Нет событий',
     'events.details.nothing_planned': 'На этот день ничего не запланировано',
+    'events.details.create_team': 'Создать команду',
+    'events.details.search_team': 'Найти команду',
+    'events.details.team_copied': 'Текст скопирован — вставьте его в чат Telegram',
+
+    'events.info.title': 'О календаре событий',
+    'events.info.intro':
+      'Календарь Unidoka собирает конференции, форумы, хакатоны, митапы, стажировки и соревнования в одном месте. События добавляют организаторы и сообщество, а публикуются они после модерации.',
+    'events.info.calendar':
+      'Два раздела: мероприятия и соревнования, с фильтрами по типу, городу и тегам.',
+    'events.info.subscribe':
+      'Подпишитесь на календарь в Google, Яндекс, Apple, Outlook или другом iCal-приложении — даты будут обновляться автоматически.',
+    'events.info.team':
+      'В карточке события можно создать команду или найти её: хештег и ссылка на событие копируются в буфер обмена, а чат в Telegram открывается.',
+    'events.info.telegram': 'Открыть чат в Telegram',
 
     'events.subscribe.title': 'Подключить календарь',
     'events.subscribe.description':
@@ -187,10 +213,6 @@ export const eventsTranslations: Record<Language, Record<string, string>> = {
     'events.all_empty': 'Опубликованных событий пока нет.',
     'events.recommended': 'Ещё события',
     'events.see_in_calendar': 'Смотреть все в календаре',
-    'events.search.trigger': 'Поиск событий',
-    'events.search.title': 'Поиск событий',
-    'events.search.placeholder': 'Название, город, тег или организатор…',
-    'events.search.empty': 'Ничего не найдено',
 
     'events.share.trigger': 'Поделиться',
     'events.share.title': 'Поделиться событием',

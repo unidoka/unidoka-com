@@ -65,8 +65,10 @@ export function MonthView({
         <div className="grid grid-cols-7 grid-rows-6 flex-1">
           {cells.map((day, i) => {
             const key = format(day, "yyyy-MM-dd");
-            const events = byDay.get(key) ?? [];
             const inMonth = isSameMonth(day, month);
+            // Adjacent-month cells are only layout spacers; keep events in
+            // their own month so January never leaks into December's grid.
+            const events = inMonth ? byDay.get(key) ?? [] : [];
             const isSelected = isSameDay(day, selected);
             const overflow = events.length - MAX_CHIPS;
 

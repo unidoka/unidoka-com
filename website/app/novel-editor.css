@@ -40,8 +40,8 @@
   font-weight: var(--display-3-weight);
   letter-spacing: var(--display-tracking);
   line-height: var(--display-3-lh);
-  font-variant-numeric: oldstyle-nums;
-  font-feature-settings: "onum" 1;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
   margin-top: 1.4em;
   margin-bottom: 0.4em;
 }
@@ -52,8 +52,8 @@
   font-weight: var(--display-4-weight);
   letter-spacing: var(--display-tracking);
   line-height: var(--display-4-lh);
-  font-variant-numeric: oldstyle-nums;
-  font-feature-settings: "onum" 1;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
   margin-top: 1.2em;
   margin-bottom: 0.35em;
 }
@@ -64,8 +64,8 @@
   font-weight: var(--display-5-weight);
   letter-spacing: var(--display-tracking);
   line-height: var(--display-5-lh);
-  font-variant-numeric: oldstyle-nums;
-  font-feature-settings: "onum" 1;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
   margin-top: 1em;
   margin-bottom: 0.25em;
 }

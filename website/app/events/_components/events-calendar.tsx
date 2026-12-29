@@ -15,7 +15,6 @@ import { AgendaView } from "./agenda-view";
 import { MiniMonth } from "./mini-month";
 import { FilterPanel } from "./filter-panel";
 import { EventDetails } from "./event-details";
-import { EventsSearchDialog } from "./events-search-dialog";
 import { EventsSkeleton } from "./events-skeleton";
 import { indexByDay } from "./date-utils";
 import { applyFilters, filterFromSearchParams, filtersEqual, writeFilterToSearchParams, type FilterState } from "./filters";
@@ -39,10 +38,18 @@ function viewFromSearchParams(params: {
     : DEFAULT_VIEW;
 }
 
-export function EventsCalendar({ locale }: { locale: EventsLocale }) {
+export function EventsCalendar({
+  locale,
+  initialEvents,
+}: {
+  locale: EventsLocale;
+  initialEvents?: EventListItem[];
+}) {
   const { t } = useLanguage();
   const searchParams = useSearchParams();
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [state, setState] = useState<LoadState>(() =>
+    initialEvents ? { kind: "ready", events: initialEvents } : { kind: "loading" },
+  );
   const [view, setView] = useState<ViewMode>(() =>
     viewFromSearchParams(searchParams),
   );
@@ -52,7 +59,6 @@ export function EventsCalendar({ locale }: { locale: EventsLocale }) {
     filterFromSearchParams(searchParams),
   );
   const [active, setActive] = useState<EventListItem | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   const updateView = useCallback((next: ViewMode) => {
     setView(next);
@@ -96,6 +102,7 @@ export function EventsCalendar({ locale }: { locale: EventsLocale }) {
   }, []);
 
   useEffect(() => {
+    if (initialEvents) return;
     let cancelled = false;
     setState({ kind: "loading" });
     (async () => {
@@ -111,7 +118,7 @@ export function EventsCalendar({ locale }: { locale: EventsLocale }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [locale, t]);
+  }, [locale, t, initialEvents]);
 
   const allEvents = state.kind === "ready" ? state.events : [];
   const filtered = useMemo(() => applyFilters(allEvents, filter), [allEvents, filter]);
@@ -174,7 +181,6 @@ export function EventsCalendar({ locale }: { locale: EventsLocale }) {
           eventDays={eventDays}
           selected={selected}
           onSelectDate={setSelected}
-          onSearch={() => setSearchOpen(true)}
           locale={locale}
         />
 
@@ -257,12 +263,6 @@ export function EventsCalendar({ locale }: { locale: EventsLocale }) {
         )}
       </div>
       <EventDetails event={active} onOpenChange={(o) => !o && setActive(null)} />
-      <EventsSearchDialog
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        events={allEvents}
-        locale={locale}
-      />
     </Container>
   );
 }

@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AsciiLifeLogo } from "@/components/layout/logo/ascii-life-logo";
+import { BrailleLifeLogo } from "@/components/layout/logo/braille-life-logo";
 import { VershinyLogoIcon } from "@/components/icons/logotypes/vershiny-logo-icon";
+import { VERSHINY_LOGO_MONO_PATHS } from "@/components/icons/logotypes/vershiny-logo-paths";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { useLanguage } from "@/providers/language-provider";
 
 const JOIN_URL = "https://t.me/+cgrvXV-BbBJmMzYy";
 
-export function HeroSection({ ascii }: { ascii: string }) {
+export function HeroSection() {
   const { t } = useLanguage();
   const [replay, setReplay] = useState(0);
 
@@ -40,8 +41,8 @@ export function HeroSection({ ascii }: { ascii: string }) {
         }}
       />
 
-      <Container className="relative z-10 flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-16">
-        <div className="flex w-full flex-1 flex-col items-start">
+      <Container className="relative z-10 flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-16 xl:gap-20">
+        <div className="flex w-full flex-1 flex-col items-start lg:flex-[0.85]">
           <h1 className="animate-reveal fill-mode-both text-display-2 md:text-display-1">
             <span className="block">{t("vershiny.hero_title_1")}</span>
             <span className="block">{t("vershiny.hero_title_2")}</span>
@@ -61,8 +62,8 @@ export function HeroSection({ ascii }: { ascii: string }) {
           </div>
         </div>
 
-        <div className="flex w-full flex-1 animate-reveal items-center justify-center fill-mode-both [animation-delay:220ms]">
-          <div className="relative w-full max-w-[420px]">
+        <div className="flex w-full flex-1 animate-reveal items-center justify-center fill-mode-both [animation-delay:220ms] lg:flex-[1.15]">
+          <div className="relative w-full max-w-[660px] xl:max-w-[860px]">
             <button
               type="button"
               onClick={replayMark}
@@ -78,10 +79,12 @@ export function HeroSection({ ascii }: { ascii: string }) {
                     "radial-gradient(circle, color-mix(in srgb, var(--on-bg-high), transparent 90%), transparent 70%)",
                 }}
               />
-              <AsciiLifeLogo
-                ascii={ascii}
+              <BrailleLifeLogo
+                paths={VERSHINY_LOGO_MONO_PATHS}
+                viewBox="0 0 1200 300"
                 replayKey={replay}
-                className="text-(--on-bg-high)"
+                accent="#336DFF"
+                className="text-(--on-bg-high) transition-opacity duration-500 group-hover:opacity-90"
               />
             </button>
           </div>

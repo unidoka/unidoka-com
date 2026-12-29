@@ -4,6 +4,7 @@ import { enUS, ru } from "date-fns/locale";
 
 import { Container } from "@/components/ui/container";
 import { translations } from "@/entities/i18n/translations";
+import { parseEventDate } from "@/app/events/_components/date-utils";
 import type { EventListItem, EventsLocale } from "@/utils/api/events";
 import { plainText } from "@/utils/events-seo";
 import { shortId } from "@/utils/short-id";
@@ -51,8 +52,8 @@ export function EventsTextList({
         ) : (
           <ul className="divide-y divide-(--outline)">
             {visible.map((event) => {
-              const start = event.start_at ? new Date(event.start_at) : null;
-              const end = event.end_at ? new Date(event.end_at) : null;
+              const start = parseEventDate(event.start_at, event.is_all_day);
+              const end = parseEventDate(event.end_at, event.is_all_day);
               const dateLabel =
                 start && !Number.isNaN(start.getTime())
                   ? format(start, "d MMM yyyy", { locale: dateLocale })

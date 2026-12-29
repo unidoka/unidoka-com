@@ -40,6 +40,7 @@ FROM base AS builder
 ARG NEXT_PUBLIC_ROOT_DOMAIN
 ARG NEXT_PUBLIC_API_BASE_URL
 ARG NEXT_PUBLIC_PROTOCOL=https
+ARG NEXT_PUBLIC_TELEGRAM_GROUP_URL
 # GIT_SHA is referenced inside RUN below. When it changes, the RUN
 # layer hash changes, so the cache is forcibly invalidated on every
 # deploy. This is the mechanism that makes "clean rebuilds" actually
@@ -50,6 +51,7 @@ ENV NEXT_PUBLIC_ROOT_DOMAIN=$NEXT_PUBLIC_ROOT_DOMAIN \
     NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
     NEXT_PUBLIC_PROTOCOL=$NEXT_PUBLIC_PROTOCOL \
     NEXT_PUBLIC_HTTP_PROTOCOL=$NEXT_PUBLIC_PROTOCOL \
+    NEXT_PUBLIC_TELEGRAM_GROUP_URL=$NEXT_PUBLIC_TELEGRAM_GROUP_URL \
     GIT_SHA=$GIT_SHA
 
 COPY --from=deps /app/node_modules ./node_modules

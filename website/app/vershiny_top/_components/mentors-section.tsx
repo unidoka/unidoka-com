@@ -9,7 +9,7 @@ import {
   useTransform,
 } from "motion/react";
 import { Container } from "@/components/ui/container";
-import { VershinyLogoIcon } from "@/components/icons/logotypes/vershiny-logo-icon";
+import { VershinyLogoIconMono } from "@/components/icons/logotypes/vershiny-logo-icon-mono";
 import { useLanguage } from "@/providers/language-provider";
 
 const POINTS = [
@@ -156,7 +156,7 @@ export function MentorsSection() {
               className="relative block aspect-square w-64 cursor-pointer select-none border-0 bg-transparent p-0 transition-transform duration-300 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--on-bg-high)/30 focus-visible:ring-offset-4 focus-visible:ring-offset-(--bg) sm:w-80 lg:w-[400px]"
             >
               {/* Dry mark. */}
-              <VershinyLogoIcon
+              <VershinyLogoIconMono
                 aria-hidden
                 className="absolute inset-0 size-full text-(--outline)"
               />
@@ -167,7 +167,7 @@ export function MentorsSection() {
                 style={{ clipPath }}
                 className="absolute inset-0"
               >
-                <VershinyLogoIcon className="size-full text-(--on-bg-high)" />
+                <VershinyLogoIconMono className="size-full text-(--on-bg-high)" />
               </motion.div>
             </button>
           </div>

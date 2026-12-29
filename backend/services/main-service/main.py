@@ -1,6 +1,8 @@
+import asyncio
 import os
 import re
 import logging
+from contextlib import suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -186,10 +188,27 @@ def _seed_taxonomy_if_empty() -> None:
         logger.warning("Taxonomy seed skipped: %s", e)
 
 
+_ical_refresh_task: asyncio.Task | None = None
+
+
 @app.on_event("startup")
-def _on_startup() -> None:
+async def _on_startup() -> None:
+    global _ical_refresh_task
     _apply_migrations()
     _seed_taxonomy_if_empty()
+    from app.services.ical_service import refresh_cache_loop
+
+    _ical_refresh_task = asyncio.create_task(refresh_cache_loop())
+    logger.info("Started iCal background refresh loop")
+
+
+@app.on_event("shutdown")
+async def _on_shutdown() -> None:
+    if _ical_refresh_task is None:
+        return
+    _ical_refresh_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await _ical_refresh_task
 
 
 @app.get("/health")

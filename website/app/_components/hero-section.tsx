@@ -1,16 +1,16 @@
 "use client";
 import { useState } from "react";
 import { AnimatedLogoIcon } from "@/components/layout/logo/animated-logo-icon";
-import { AsciiLifeLogo } from "@/components/layout/logo/ascii-life-logo";
+import { BrailleLifeLogo } from "@/components/layout/logo/braille-life-logo";
 import { Container } from "@/components/ui/container";
 import { useLanguage } from "@/providers/language-provider";
 
 /**
- * Editorial hero: oversized type on the left, a living ASCII mark on the
+ * Editorial hero: oversized type on the left, a living Braille mark on the
  * right. The mark is a Game-of-Life colony inside the wordmark; clicking
  * it - or the glyph in the headline - seeds a fresh one.
  */
-export function HeroSection({ ascii }: { ascii: string }) {
+export function HeroSection({ mask }: { mask: string }) {
   const { t } = useLanguage();
   const [replay, setReplay] = useState(0);
 
@@ -48,22 +48,13 @@ export function HeroSection({ ascii }: { ascii: string }) {
         }}
       />
 
-      <Container className="relative z-10 pt-24 pb-10 md:pt-28 md:pb-14">
-        <div className="grid items-center gap-12 md:gap-14 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10">
+      <Container className="relative z-10 pt-24 pb-10 md:pt-28 md:pb-14 xl:flex xl:min-h-[calc(100svh-72px)] xl:flex-col xl:justify-center xl:py-16">
+        <div className="grid items-center gap-12 md:gap-14 lg:grid-cols-[1.04fr_0.96fr] lg:gap-10 xl:grid-cols-[0.9fr_1.1fr] xl:gap-14">
           <div className="relative z-10">
             <h1 className="animate-reveal fill-mode-both text-display-2 md:text-display-1 lg:text-display-0">
               {leadingWords ? `${leadingWords} ` : null}
               <span className="inline-flex items-center gap-[0.16em] whitespace-nowrap">
                 {lastWord}
-                <button
-                  type="button"
-                  onClick={replayMark}
-                  aria-label={t("amorfa.hero_replay")}
-                  title={t("amorfa.hero_replay")}
-                  className="inline-flex size-[0.72em] shrink-0 cursor-pointer items-center justify-center rounded-full text-(--on-bg-high) transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)/40"
-                >
-                  <AnimatedLogoIcon replayKey={replay} className="size-full" />
-                </button>
               </span>
             </h1>
 
@@ -72,27 +63,27 @@ export function HeroSection({ ascii }: { ascii: string }) {
             </p>
           </div>
 
-          <div className="relative flex animate-reveal items-center justify-center fill-mode-both [animation-delay:220ms] lg:justify-end xl:pointer-events-none xl:absolute xl:inset-0 xl:-z-10 xl:items-center xl:justify-center">
-            <div className="relative w-full max-w-[460px] px-2 py-4 sm:px-4 xl:h-full xl:max-w-none xl:px-0 xl:py-0 xl:[mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_78%)]">
+          <div className="relative flex animate-reveal items-center justify-center fill-mode-both [animation-delay:220ms] lg:justify-end xl:justify-center">
+            <div className="relative w-full max-w-[560px] px-2 py-4 sm:px-4 xl:max-w-[760px] xl:px-0 xl:py-6 2xl:max-w-[860px]">
               <button
                 type="button"
                 onClick={replayMark}
                 aria-label={t("amorfa.hero_replay")}
                 title={t("amorfa.hero_replay")}
-                className="group relative block w-full cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)/40 focus-visible:ring-offset-8 focus-visible:ring-offset-(--bg) xl:h-full xl:pointer-events-none"
+                className="group relative block w-full cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)/40 focus-visible:ring-offset-8 focus-visible:ring-offset-(--bg)"
               >
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-0 -z-10 scale-[0.9] rounded-full opacity-60 blur-2xl transition-opacity duration-500 group-hover:opacity-100 xl:hidden"
+                  className="pointer-events-none absolute inset-0 -z-10 scale-[0.9] rounded-full opacity-60 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
                   style={{
                     background:
                       "radial-gradient(circle, color-mix(in srgb, var(--on-bg-high), transparent 90%), transparent 70%)",
                   }}
                 />
-                <AsciiLifeLogo
-                  ascii={ascii}
+                <BrailleLifeLogo
+                  mask={mask}
                   replayKey={replay}
-                  className="text-(--on-bg-high) xl:h-full xl:w-full xl:object-cover xl:opacity-[0.09]"
+                  className="text-(--on-bg-high) transition-opacity duration-500 group-hover:opacity-90"
                 />
               </button>
             </div>

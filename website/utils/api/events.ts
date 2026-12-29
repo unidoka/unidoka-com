@@ -203,7 +203,10 @@ export async function fetchPublishedEventsServer(params?: {
   try {
     const res = await fetch(
       `${SERVER_API_BASE}/api/v1/events?${qs.toString()}`,
-      { next: { revalidate: 60, tags: ["events"] } } as any,
+      {
+        next: { revalidate: 60, tags: ["events"] },
+        signal: AbortSignal.timeout(15_000),
+      } as any,
     );
     if (!res.ok) return [];
     const body = await res.json();
