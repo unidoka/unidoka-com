@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 
+from app.models.session import UserSession
 from app.models.user import User
 from app.shared.auth import get_current_user, hash_password, verify_password
 from database.database import get_db
@@ -15,7 +16,8 @@ class UserUpdateRequest(BaseModel):
     name: Optional[str] = Field(None, max_length=120)
     surname: Optional[str] = Field(None, max_length=120)
     username: Optional[str] = Field(None, max_length=64)
-    email: Optional[EmailStr] = None
+    # Email is identity: changing it without a verification flow would
+    # let a stolen session move the account to an unowned address.
     phone: Optional[str] = Field(None, max_length=40)
     description: Optional[str] = Field(None, max_length=2000)
     avatar_url: Optional[str] = Field(None, max_length=500)
@@ -62,6 +64,15 @@ class PasswordChangeRequest(BaseModel):
     current_password: str = Field(..., min_length=1)
     new_password: str = Field(..., min_length=8)
 
+    @field_validator("new_password")
+    @classmethod
+    def check_password_strength(cls, v: str) -> str:
+        if not any(char.isdigit() for char in v):
+            raise ValueError("Password must contain at least one digit")
+        if not any(char.isupper() for char in v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        return v
+
 
 def _serialize(user: User) -> dict:
     """Single source of truth for what the frontend sees as `user`.
@@ -91,6 +102,9 @@ def _serialize(user: User) -> dict:
         ),
         "verified": user.verified,
         "blocked": user.blocked,
+        "two_factor_enabled": bool(
+            getattr(user, "two_factor_enabled", False)
+        ),
         "permissions": list(getattr(user, "permissions", None) or []),
     }
 
@@ -134,5 +148,10 @@ async def change_password(
     if not verify_password(data.current_password, current_user.password):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     current_user.password = hash_password(data.new_password)
+    # Kill every existing refresh session so a leaked token dies with the
+    # old password. The current access token still ages out normally.
+    db.query(UserSession).filter(UserSession.user_id == current_user.id).update(
+        {"is_revoked": True}, synchronize_session=False
+    )
     db.commit()
     return {"message": "Password updated successfully"}

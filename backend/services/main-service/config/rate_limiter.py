@@ -9,9 +9,17 @@ GLOBAL_LIMIT = 200
 GLOBAL_WINDOW_SECONDS = 60
 
 def get_client_ip(request: Request) -> str:
+    # Take the right-most hop: the reverse proxy appends the real peer
+    # address, while anything to its left is client-controlled and can
+    # be spoofed to bypass IP-based rate limits and login throttling.
     forwarded_for = request.headers.get("x-forwarded-for")
     if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+        parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+        if parts:
+            return parts[-1]
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip and real_ip.strip():
+        return real_ip.strip()
     return request.client.host if request.client else "unknown"
 
 async def global_rate_limit(

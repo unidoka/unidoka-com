@@ -25,8 +25,9 @@ from app.services.user_service import create_user, get_user_by_email, set_user_v
 from app.services.two_factor_service import verify_totp
 from app.models.session import UserSession
 import hashlib
+import secrets
 import uuid
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.shared.auth import (
     hash_password,
     create_access_token,
@@ -50,8 +51,13 @@ class LoginChallengeRequest(BaseModel):
 class EmailLoginRequest(BaseModel):
     email: str
     password: str
-    device_id: str
+    device_id: str = Field(..., min_length=1, max_length=128)
     user_agent: Optional[str] = None
+
+
+class Disable2FARequest(BaseModel):
+    password: Optional[str] = None
+    code: Optional[str] = None
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
@@ -147,9 +153,12 @@ async def verify_email(
         raise HTTPException(status_code=401, detail="Invalid or expired code")
     user = set_user_verified(db, user)
     # Create a tracked session so the refresh token can be revoked later.
-    # Without the row, /refresh would have no way to tell a logged-out
-    # token from a live one.
-    return issue_tokens(db, user, "email-verification", "", "")
+    # Use an unguessable device id: a fixed marker like "email-verification"
+    # would let anyone with the password spoof a known device and skip the
+    # email OTP challenge on login.
+    return issue_tokens(
+        db, user, f"verify-{secrets.token_urlsafe(24)}", "", ""
+    )
 
 @router.post("/login/email")
 async def login_email_password(
@@ -172,12 +181,17 @@ async def login_email_password(
 
     _clear_login_failures(throttle_key)
 
-    # Check if device is known
-    known_session = db.query(UserSession).filter(
-        UserSession.user_id == user.id,
-        UserSession.device_id == payload.device_id,
-        UserSession.is_revoked == False
-    ).first()
+    # Check if device is known. Legacy rows used a predictable marker as
+    # their device_id; never treat those as a trusted device.
+    KNOWN_DEVICE_EXCLUDED = {"", "email-verification"}
+    known_session = None
+    if payload.device_id not in KNOWN_DEVICE_EXCLUDED:
+        known_session = db.query(UserSession).filter(
+            UserSession.user_id == user.id,
+            UserSession.device_id == payload.device_id,
+            UserSession.device_id.notin_(KNOWN_DEVICE_EXCLUDED),
+            UserSession.is_revoked == False,
+        ).first()
 
     needs_challenge = False
     
@@ -237,7 +251,7 @@ async def verify_login_challenge(
 
     data = json.loads(raw_challenge)
     user = db.get(User, uuid.UUID(data["user_id"]))
-    if not user:
+    if not user or user.blocked or not user.verified:
         raise HTTPException(400, "User not found")
 
     is_valid = False
@@ -269,7 +283,7 @@ async def refresh_access_token(
     except (KeyError, ValueError):
         return JSONResponse(status_code=401, content={"message": "Invalid refresh token"})
     user = db.get(User, user_id)
-    if user is None or user.blocked:
+    if user is None or user.blocked or not user.verified:
         return JSONResponse(status_code=401, content={"message": "User not found or blocked"})
     # A refresh token is only valid while its session row is alive. This is
     # what makes logout and "revoke device" actually revoke access instead
@@ -320,7 +334,21 @@ async def enable_2fa(payload: Verify2FARequest, current_user: User = Depends(get
     return {"status": "enabled"}
 
 @router.post("/me/2fa/disable")
-async def disable_2fa(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def disable_2fa(
+    payload: Disable2FARequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # A stolen access token must not be enough to tear down 2FA.
+    confirmed = bool(
+        payload.password
+        and verify_password(payload.password, current_user.password)
+    )
+    if not confirmed and payload.code and current_user.two_factor_secret:
+        confirmed = verify_totp(current_user.two_factor_secret, payload.code)
+    if not confirmed:
+        raise HTTPException(400, "Password or 2FA code required")
+
     current_user.two_factor_enabled = False
     current_user.two_factor_secret = None
     db.commit()
@@ -366,6 +394,9 @@ async def get_me(current_user: User = Depends(get_current_user)):
         "role": current_user.user_role.value,
         "verified": current_user.verified,
         "blocked": current_user.blocked,
+        "two_factor_enabled": bool(
+            getattr(current_user, "two_factor_enabled", False)
+        ),
         "permissions": list(getattr(current_user, "permissions", None) or []),
     }
 

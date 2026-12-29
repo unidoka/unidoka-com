@@ -19,6 +19,19 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75, 90, 95],
   },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   // eslint: { ignoreDuringBuilds: true },
   // LLM context: prod routes /api/v1, /docs, /health to FastAPI via
   // Traefik. `npm run dev` runs only Next.js, no Traefik - so a relative

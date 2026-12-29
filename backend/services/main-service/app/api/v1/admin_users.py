@@ -41,6 +41,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from app.models.session import UserSession
 from app.models.user import User, UserRole
 from app.shared.auth import get_current_user, hash_password
 from app.shared.permissions import ADMIN_PERMISSIONS, require_permission
@@ -162,6 +163,12 @@ def _can_assign(actor: User, requested_role: str) -> bool:
     return requested_role not in ("admin", "root")
 
 
+def _revoke_sessions(db: Session, user_id) -> None:
+    db.query(UserSession).filter(UserSession.user_id == user_id).update(
+        {"is_revoked": True}, synchronize_session=False
+    )
+
+
 def _serialize(u: User) -> UserOut:
     return UserOut(
         id=str(u.id),
@@ -198,9 +205,13 @@ async def list_users(
     q: Optional[str] = Query(None),
     limit: int = Query(500, ge=1, le=2000),
     db: Session = Depends(get_db),
-    _: User = Depends(_require_admin),
+    actor: User = Depends(_require_admin),
 ):
     query = db.query(User).order_by(User.created_at.desc())
+    if not _is_root(actor):
+        query = query.filter(
+            User.user_role.notin_([UserRole.admin, UserRole.root])
+        )
     if q:
         like = f"%{q.strip()}%"
         query = query.filter(
@@ -219,11 +230,13 @@ async def list_users(
 async def get_user(
     user_id: uuid.UUID,
     db: Session = Depends(get_db),
-    _: User = Depends(_require_admin),
+    actor: User = Depends(_require_admin),
 ):
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(404, "User not found")
+    if not _can_touch(actor, user):
+        raise HTTPException(403, "Cannot view this user")
     return _serialize(user)
 
 
@@ -335,6 +348,7 @@ async def update_user(
 
     if payload.password:
         target.password = hash_password(payload.password)
+        _revoke_sessions(db, target.id)
 
     for field in ("name", "surname", "phone", "avatar_url"):
         v = getattr(payload, field)
@@ -348,7 +362,10 @@ async def update_user(
         target.verified = payload.verified
 
     if payload.blocked is not None:
+        was_blocked = bool(target.blocked)
         target.blocked = payload.blocked
+        if payload.blocked and not was_blocked:
+            _revoke_sessions(db, target.id)
 
     # Notification preference toggles (only present on the model since
     # migration d8e9f0a1b2c3). Guarded with getattr to stay compatible

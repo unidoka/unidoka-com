@@ -21,7 +21,7 @@ async def list_public_solutions(
 ):
     q = db.query(Solution).filter(
         Solution.deleted_at.is_(None),
-        Solution.status != "archived",
+        Solution.status == "published",
     ).order_by(Solution.sort_order, Solution.created_at.desc())
     if featured is True:
         q = q.filter(Solution.is_featured.is_(True))
@@ -41,7 +41,7 @@ async def get_public_solution(slug: str, db: Session = Depends(get_db)):
     s = db.query(Solution).filter(
         Solution.slug == slug,
         Solution.deleted_at.is_(None),
-        Solution.status != "archived",
+        Solution.status == "published",
     ).first()
     logger.info("[solutions] public detail slug=%s found=%s", slug, bool(s))
     if not s:

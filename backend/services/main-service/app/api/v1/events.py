@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List
@@ -17,6 +18,7 @@ from app.schemas.event import (
     OrganizerOut, EventTypeOut, DirectionOut,
 )
 from app.shared.auth import get_current_user
+from app.shared.html_sanitize import sanitize_html
 from app.shared.slug import slugify
 from database.database import get_db
 
@@ -494,18 +496,40 @@ async def submit_event(
         if not exists:
             raise HTTPException(400, "Organizer not found")
 
+    def _safe_url(value: Optional[str], field: str, allow_relative: bool = False) -> Optional[str]:
+        if value is None:
+            return None
+        raw = value.strip()
+        if not raw:
+            return None
+        compact = re.sub(r"[\x00-\x20]+", "", raw)
+        if re.match(r"^https?://", compact, re.IGNORECASE):
+            return raw
+        if allow_relative and compact.startswith("/") and not compact.startswith("//"):
+            return raw
+        raise HTTPException(400, f"Invalid {field}")
+
+    description = sanitize_html(payload.description)
+    short_description = sanitize_html(payload.short_description)
     seo_title, meta_desc = _autofill_seo(
-        payload.title, payload.short_description, payload.description, None, None
+        payload.title, short_description, description, None, None
     )
 
     event = Event(
         slug=slug,
         title=payload.title,
-        short_description=payload.short_description,
-        description=payload.description,
-        cover_image_src=payload.cover_image_src,
-        cover_video_src=payload.cover_video_src,
-        href=payload.href,
+        short_description=short_description,
+        description=description,
+        # Untrusted submissions must not supply MDX; only admins may
+        # author content that gets compiled later.
+        mdx_content=None,
+        cover_image_src=_safe_url(
+            payload.cover_image_src, "cover_image_src", allow_relative=True
+        ),
+        cover_video_src=_safe_url(
+            payload.cover_video_src, "cover_video_src", allow_relative=True
+        ),
+        href=_safe_url(payload.href, "href"),
         start_at=payload.start_at,
         end_at=payload.end_at,
         location_name=payload.location_name,
@@ -514,7 +538,7 @@ async def submit_event(
         city=payload.city,
         price=payload.price,
         capacity=payload.capacity,
-        registration_url=payload.registration_url,
+        registration_url=_safe_url(payload.registration_url, "registration_url"),
         organizer_id=org_id,
         seo_title=seo_title,
         meta_description=meta_desc,

@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.models.user import User
 from app.shared.auth import get_current_user
+from app.shared.permissions import has_permission
 
 router = APIRouter(prefix="/uploads", tags=["uploads"])
 
@@ -29,7 +30,6 @@ MAX_VIDEO_BYTES = 100 * 1024 * 1024  # 100 MB
 ALLOWED_CONTENT_TYPES = {
     "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif",
 }
-ALLOWED_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"}
 ALLOWED_VIDEO_TYPES = {
     "video/mp4",
     "video/webm",
@@ -54,10 +54,53 @@ UPLOAD_FOLDERS = {
 }
 DEFAULT_FOLDER = "misc"
 
+# Folders that back admin-only content require the matching admin
+# permission. Ordinary authenticated users may only write to their own
+# avatar / misc buckets, not into editorial asset directories.
+FOLDER_PERMISSIONS = {
+    "orders": "admin.orders",
+    "articles": "admin.articles",
+    "solutions": "admin.solutions",
+    "events": "admin.events",
+    "marketing": "admin.marketing",
+    "companies": "admin.orders",
+    "organizers": "admin.events",
+}
+
 
 def _folder(name: Optional[str]) -> str:
     folder = (name or "").strip().lower()
     return folder if folder in UPLOAD_FOLDERS else DEFAULT_FOLDER
+
+
+def _ensure_folder_access(user: User, folder: str) -> None:
+    permission = FOLDER_PERMISSIONS.get(folder)
+    if permission and not has_permission(user, permission):
+        raise HTTPException(403, "Not allowed to upload to this folder")
+
+
+def _detect_image(data: bytes) -> Optional[str]:
+    """Identify the image format from its magic bytes, not its name."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand in (b"avif", b"avis", b"mif1", b"msf1"):
+            return "avif"
+    return None
+
+
+def _is_video_header(head: bytes) -> bool:
+    """Accept only ISO-BMFF (mp4/mov/m4v) or WebM containers."""
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return True
+    return len(head) >= 12 and head[4:8] == b"ftyp"
 
 
 @router.post("/image")
@@ -69,22 +112,26 @@ async def upload_image(
     if file.content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(400, f"Unsupported content type: {file.content_type}")
 
-    contents = await file.read()
-    if len(contents) > MAX_BYTES:
-        raise HTTPException(413, "File too large (max 20 MB)")
-    if len(contents) == 0:
+    chunks: list[bytes] = []
+    size = 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > MAX_BYTES:
+            raise HTTPException(413, "File too large (max 20 MB)")
+        chunks.append(chunk)
+    if size == 0:
         raise HTTPException(400, "Empty file")
+    contents = b"".join(chunks)
 
-    ext = Path(file.filename or "").suffix.lower()
-    if ext not in ALLOWED_EXTS:
-        # HEIC from iOS, or missing extension: fall through to .jpg — the
-        # browser already encoded the canvas output as JPEG/WebP.
-        ext = ".jpg"
+    detected = _detect_image(contents)
+    if detected is None:
+        raise HTTPException(400, "Unsupported image content")
 
     subdir = _folder(folder)
+    _ensure_folder_access(current_user, subdir)
     target_dir = STORAGE_ROOT / subdir
     target_dir.mkdir(parents=True, exist_ok=True)
-    name = f"{uuid.uuid4().hex}{ext}"
+    name = f"{uuid.uuid4().hex}.{detected}"
     (target_dir / name).write_bytes(contents)
 
     return {"url": f"/order_files/{subdir}/{name}"}
@@ -174,17 +221,21 @@ async def upload_media(
         ext = ".mp4" if file.content_type == "video/mp4" else ".webm"
 
     subdir = _folder(folder)
+    _ensure_folder_access(current_user, subdir)
     target_dir = STORAGE_ROOT / subdir
     target_dir.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}{ext}"
     target = target_dir / name
     size = 0
+    head = b""
     try:
         with target.open("wb") as out:
             while chunk := await file.read(1024 * 1024):
                 size += len(chunk)
                 if size > MAX_VIDEO_BYTES:
                     raise HTTPException(413, "File too large (max 100 MB)")
+                if len(head) < 64:
+                    head += chunk[: 64 - len(head)]
                 out.write(chunk)
     except Exception:
         target.unlink(missing_ok=True)
@@ -192,6 +243,9 @@ async def upload_media(
     if size == 0:
         target.unlink(missing_ok=True)
         raise HTTPException(400, "Empty file")
+    if not _is_video_header(head):
+        target.unlink(missing_ok=True)
+        raise HTTPException(400, "Unsupported video content")
 
     trimmed = start is not None or end is not None
     if start is not None and start < 0:

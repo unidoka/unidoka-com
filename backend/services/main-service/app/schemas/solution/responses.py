@@ -1,7 +1,9 @@
 from typing import Optional, List, Any, Dict
 from datetime import datetime
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from app.shared.html_sanitize import sanitize_html
 
 
 class SolutionOut(BaseModel):
@@ -33,3 +35,10 @@ class SolutionOut(BaseModel):
     sort_order: int
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("mdx_content")
+    @classmethod
+    def sanitize_mdx(cls, v: Optional[str]) -> Optional[str]:
+        # Sanitize legacy rows too: stored content predating the write-side
+        # validation must never reach dangerouslySetInnerHTML unsanitized.
+        return sanitize_html(v)

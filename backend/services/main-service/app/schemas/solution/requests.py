@@ -1,5 +1,7 @@
 from typing import Optional, List, Any, Dict
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.shared.html_sanitize import sanitize_html
 
 
 class SolutionPayload(BaseModel):
@@ -26,3 +28,8 @@ class SolutionPayload(BaseModel):
     is_featured: bool = False
     status: str = Field("draft", pattern="^(draft|published|archived)$")
     sort_order: int = 0
+
+    @field_validator("mdx_content")
+    @classmethod
+    def sanitize_mdx(cls, v: Optional[str]) -> Optional[str]:
+        return sanitize_html(v)

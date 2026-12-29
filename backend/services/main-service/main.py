@@ -68,6 +68,17 @@ app.add_middleware(
 )
 
 app.middleware("http")(global_rate_limit)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    # Uploaded files are served from the same origin as the app; never
+    # let a browser sniff them into HTML/JS.
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return response
+
+
 app.include_router(router)
 
 

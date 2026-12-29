@@ -29,6 +29,8 @@ export default function SecurityPage() {
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState("");
   const [is2FALoading, setIs2FALoading] = useState(false);
+  const [disable2FAOpen, setDisable2FAOpen] = useState(false);
+  const [disable2FAPassword, setDisable2FAPassword] = useState("");
   const [sessions, setSessions] = useState<any[]>([]);
 
   const loadSessions = async () => {
@@ -67,10 +69,25 @@ export default function SecurityPage() {
   };
 
   const handleDisable2FA = async () => {
-    if (!confirm("Отключить 2FA? Это снизит безопасность аккаунта.")) return;
+    if (!disable2FAPassword) {
+      toast.error("Введите пароль");
+      return;
+    }
     setIs2FALoading(true);
-    await $fetch("/api/v1/me/2fa/disable", { method: "POST" });
-    window.location.reload();
+    const res = await $fetch("/api/v1/me/2fa/disable", {
+      method: "POST",
+      body: JSON.stringify({ password: disable2FAPassword }),
+      headers: { "Content-Type": "application/json" },
+    });
+    if (res?.response?.ok) {
+      toast.success("2FA отключена");
+      setDisable2FAOpen(false);
+      setDisable2FAPassword("");
+      window.location.reload();
+    } else {
+      toast.error("Неверный пароль");
+    }
+    setIs2FALoading(false);
   };
 
   const handleRevokeSession = async (id: string) => {
@@ -148,7 +165,7 @@ export default function SecurityPage() {
         {user.two_factor_enabled ? (
           <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
             <span className="text-body-3  text-emerald-600 dark:text-emerald-400">2FA включена</span>
-            <Button variant="outlined" size="small" onClick={handleDisable2FA} disabled={is2FALoading}>Отключить</Button>
+            <Button variant="outlined" size="small" onClick={() => setDisable2FAOpen(true)} disabled={is2FALoading}>Отключить</Button>
           </div>
         ) : qrCode ? (
           <div className="space-y-4">
@@ -197,6 +214,30 @@ export default function SecurityPage() {
         </p>
         <Button variant="glass-red" size="large" onClick={() => setDeleteOpen(true)}>Удалить аккаунт</Button>
       </Card>
+
+      <Dialog open={disable2FAOpen} onOpenChange={setDisable2FAOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Отключить 2FA?</DialogTitle></DialogHeader>
+          <p className="text-body-3 text-(--on-bg-medium) leading-relaxed">
+            Это снизит безопасность аккаунта. Подтвердите действие паролем.
+          </p>
+          <Field>
+            <FieldLabel>Текущий пароль</FieldLabel>
+            <Input
+              type="password"
+              value={disable2FAPassword}
+              onChange={(e) => setDisable2FAPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+          </Field>
+          <DialogFooter>
+            <Button variant="outlined" onClick={() => setDisable2FAOpen(false)} disabled={is2FALoading}>Отмена</Button>
+            <Button variant="glass-red" onClick={handleDisable2FA} disabled={is2FALoading || !disable2FAPassword}>
+              {is2FALoading ? "Отключение..." : "Отключить"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="sm:max-w-md">

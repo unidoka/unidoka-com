@@ -128,7 +128,7 @@ def _search_articles(
         db.query(Article)
         .filter(
             Article.deleted_at.is_(None),
-            Article.status != "archived",
+            Article.status == "published",
             Article.lang == locale,
             _text_condition(columns, tokens),
         )
@@ -182,7 +182,7 @@ def _search_solutions(
         db.query(Solution)
         .filter(
             Solution.deleted_at.is_(None),
-            Solution.status != "archived",
+            Solution.status == "published",
             _text_condition(columns, tokens),
         )
         .limit(200)

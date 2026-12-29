@@ -32,7 +32,7 @@ async def list_public_articles(
 ):
     q = db.query(Article).filter(
         Article.deleted_at.is_(None),
-        Article.status != "archived",
+        Article.status == "published",
     ).order_by(Article.sort_order, Article.created_at.desc())
     if featured is True:
         q = q.filter(Article.is_featured.is_(True))
@@ -56,7 +56,7 @@ async def get_public_article(slug: str, db: Session = Depends(get_db)):
     a = db.query(Article).filter(
         Article.slug == slug,
         Article.deleted_at.is_(None),
-        Article.status != "archived",
+        Article.status == "published",
     ).first()
     if not a:
         raise HTTPException(404, "Article not found")
