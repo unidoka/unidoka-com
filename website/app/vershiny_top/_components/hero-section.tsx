@@ -12,7 +12,7 @@ import { Container } from "@/components/ui/container";
 import { useLanguage } from "@/providers/language-provider";
 
 const JOIN_URL = "https://t.me/+cgrvXV-BbBJmMzYy";
-const BRAILLE_DURATION_MS = 7000;
+const BRAILLE_DURATION_MS = 5000;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function HeroSection() {
@@ -30,18 +30,12 @@ export function HeroSection() {
   }, [showBraille]);
 
   const activateBraille = () => {
-    // Restart the interval on repeated clicks while already active.
-    if (showBraille) {
-      setShowBraille(false);
-      window.requestAnimationFrame(() => setShowBraille(true));
-      return;
-    }
-    setShowBraille(true);
+    setShowBraille((prev) => !prev);
   };
 
   const transition = reduce
     ? { duration: 0 }
-    : { duration: 0.9, ease: EASE };
+    : { duration: 0.16, ease: EASE };
 
   return (
     <section className="relative isolate flex min-h-[45vh] items-center overflow-hidden pt-24 pb-14 md:pt-28 md:pb-16">
@@ -144,8 +138,8 @@ export function HeroSection() {
                         paths={VERSHINY_LOGO_MONO_PATHS}
                         viewBox="0 0 1200 300"
                         accent="#336DFF"
-                        interactive
-                        ambient
+                        waveOnMount
+                        stepMs={26}
                         className="h-full! w-full text-(--on-bg-high)"
                       />
                     </motion.div>

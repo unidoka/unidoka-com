@@ -18,6 +18,10 @@ interface BrailleLifeLogoProps {
   interactive?: boolean;
   /** Slow idle waves that keep the mark alive without interaction. */
   ambient?: boolean;
+  /** Emit a single wave from the centre when the mark first appears. */
+  waveOnMount?: boolean;
+  /** Simulation tick duration in ms; lower values speed up growth. */
+  stepMs?: number;
   className?: string;
 }
 
@@ -46,7 +50,7 @@ const MAX_COLS = 320;
 const STEP_MS = 150;
 
 const GROWTH_TICKS = 28;
-const GROWTH_REVEAL = 0.85;
+const GROWTH_REVEAL = 1;
 
 const MATURITY = 7;
 const MAX_DENSITY = 0.95;
@@ -285,10 +289,13 @@ export function BrailleLifeLogo({
   accent = DEFAULT_ACCENT,
   interactive = false,
   ambient = false,
+  waveOnMount = false,
+  stepMs = STEP_MS,
   className,
 }: BrailleLifeLogoProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wavesRef = useRef<Wave[]>([]);
+  const introWaveDoneRef = useRef(false);
   const maskGrid = useMemo(() => (mask ? parseMask(mask) : null), [mask]);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -755,7 +762,7 @@ export function BrailleLifeLogo({
     const frame = (now: number) => {
       if (visible) {
         let stepped = false;
-        if (now - lastSim >= STEP_MS) {
+        if (now - lastSim >= stepMs) {
           step();
           renderBase(baseCtx);
           lastSim = now;
@@ -795,6 +802,10 @@ export function BrailleLifeLogo({
     intersection.observe(canvas);
 
     renderBase(baseCtx);
+    if (waveOnMount && !introWaveDoneRef.current) {
+      introWaveDoneRef.current = true;
+      spawnWave(canvas.width / 2, canvas.height / 2, "click");
+    }
     composite(performance.now());
     needsDraw = false;
     raf = window.requestAnimationFrame(frame);
@@ -813,7 +824,9 @@ export function BrailleLifeLogo({
     paths,
     reducedMotion,
     replayKey,
+    stepMs,
     viewBox,
+    waveOnMount,
   ]);
 
 

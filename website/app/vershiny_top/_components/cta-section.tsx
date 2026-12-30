@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUpRight, TelegramLogoIcon } from "@phosphor-icons/react";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { VershinyLogo } from "@/components/icons/logotypes/vershiny-logo";
 import { VERSHINY_LOGO_MONO_PATHS } from "@/components/icons/logotypes/vershiny-logo-paths";
 import { BrailleLifeLogo } from "@/components/layout/logo/braille-life-logo";
 import { useLanguage } from "@/providers/language-provider";
+import { TelegramLogotypeMonoIcon } from "@/components/icons";
 
 const JOIN_URL = "https://t.me/+cgrvXV-BbBJmMzYy";
 const CONTACT_URL = "https://t.me/niyaz_gimadiev";
@@ -32,10 +33,10 @@ export function CtaSection() {
           />
 
           <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-            <VershinyLogo className="mb-8 h-6 w-auto sm:h-7" />
             <h2 className="break-words text-display-5 leading-[1.05] [overflow-wrap:anywhere] sm:text-display-3 md:text-display-2">
               {t("vershiny.cta_title")}
             </h2>
+            <VershinyLogo className="mt-12 h-16 w-auto sm:h-24" />
             <p className="mt-5 max-w-xl break-words text-body-2 leading-relaxed text-(--on-bg-medium)">
               {t("vershiny.cta_subtitle")}
             </p>
@@ -49,8 +50,8 @@ export function CtaSection() {
               </Button>
               <Button size="large" variant="text" asChild>
                 <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
+                  <TelegramLogotypeMonoIcon />
                   {t("vershiny.cta_contact")}
-                  <ArrowUpRight />
                 </a>
               </Button>
             </div>

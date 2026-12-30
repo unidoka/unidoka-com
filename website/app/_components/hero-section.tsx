@@ -26,10 +26,10 @@ export function HeroSection() {
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const videoScale = useTransform(
+  const videoWidth = useTransform(
     scrollYProgress,
     [0, 1],
-    reduce ? [1, 1] : [1, 1.1],
+    reduce ? ["80%", "80%"] : ["70%", "100%"],
   );
 
   const title = t("hero.title.part1");
@@ -145,41 +145,41 @@ export function HeroSection() {
             </Button>
           </QuickOrderDialog>
         </motion.div>
-
-        <motion.div
-          aria-hidden
-          className="relative mt-10 w-[min(86vw,560px)] md:mt-14 md:w-[min(72vw,700px)]"
-          initial={
-            reduce
-              ? false
-              : { opacity: 0, y: 40, scale: 0.96, filter: "blur(10px)" }
-          }
-          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-          transition={{
-            duration: reduce ? 0 : 1.05,
-            delay: reduce ? 0 : 0.72,
-            ease: EASE,
-          }}
-        >
-          <motion.div className="relative" style={{ scale: videoScale }}>
-            <div className="pointer-events-none absolute -inset-5 rounded-[30px] bg-(--on-bg-high)/10 blur-2xl" />
-            <div className="relative aspect-video overflow-hidden rounded-[20px] border border-(--outline) bg-(--card) shadow-[0_24px_70px_-22px_rgba(0,0,0,0.35)]">
-              <video
-                src="/videos/ver-logo-animation.webm"
-                className="h-full w-full object-cover"
-                autoPlay={!reduce}
-                muted
-                loop
-                playsInline
-                preload="auto"
-                tabIndex={-1}
-              />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-(--on-bg-high)/25 to-transparent" />
-              <div className="pointer-events-none absolute inset-0 rounded-[20px] ring-1 ring-inset ring-black/5 dark:ring-white/10" />
-            </div>
-          </motion.div>
-        </motion.div>
       </Container>
+
+      <motion.div
+        aria-hidden
+        className="relative mt-10 w-full md:mt-14"
+        initial={
+          reduce
+            ? false
+            : { opacity: 0, y: 40, scale: 0.96, filter: "blur(10px)" }
+        }
+        animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+        transition={{
+          duration: reduce ? 0 : 1.05,
+          delay: reduce ? 0 : 0.72,
+          ease: EASE,
+        }}
+      >
+        <motion.div
+          className="relative mx-auto"
+          style={{ width: videoWidth }}
+        >
+          <div className="relative aspect-video w-full overflow-hidden bg-(--card)">
+            <video
+              src="/videos/ver-logo-animation.webm"
+              className="h-full w-full object-cover"
+              autoPlay={!reduce}
+              muted
+              loop
+              playsInline
+              preload="auto"
+              tabIndex={-1}
+            />
+          </div>
+        </motion.div>
+      </motion.div>
     </section>
   );
 }

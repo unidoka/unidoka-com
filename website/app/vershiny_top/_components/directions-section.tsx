@@ -51,11 +51,11 @@ export function DirectionsSection() {
             return (
               <article
                 key={d.titleKey}
-                className="group relative flex min-h-[260px] flex-col bg-(--bg) p-7 transition-colors duration-300 hover:bg-(--card)"
+                className="group relative flex min-h-[320px] flex-col bg-(--bg) p-7 transition-colors duration-300 hover:bg-(--card) lg:min-h-[380px]"
               >
                 <Icon
                   aria-hidden
-                  className="size-12 shrink-0 text-(--on-bg-high) transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.04] lg:size-14"
+                  className="size-28 shrink-0 text-(--on-bg-high) transition-colors duration-300 group-hover:text-[#336DFF] lg:size-36"
                 />
 
                 <div className="mt-auto pt-10">

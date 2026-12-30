@@ -33,15 +33,6 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
     'vershiny.why_4_body':
       'Networking, like-minded people and teams that grow together with you.',
 
-    // ── Mentors ─────────────────────────────────────────────────────────────
-    'vershiny.mentors_label': 'Mentorship',
-    'vershiny.mentors_point_1': 'Breakdown of your current level and gaps',
-    'vershiny.mentors_point_2': 'A step-by-step growth plan for your direction',
-    'vershiny.mentors_point_3': 'Regular project feedback',
-    'vershiny.mentors_point_4': 'Referrals to internships and teams',
-    'vershiny.mentors_prev': 'Show the previous point',
-    'vershiny.mentors_next': 'Show the next point',
-
     // ── Directions ──────────────────────────────────────────────────────────
     'vershiny.directions_title': 'Four tracks - one standard.',
     'vershiny.directions_subtitle':
@@ -72,7 +63,7 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
     'vershiny.events_default_tag': 'Event',
 
     // ── CTA ─────────────────────────────────────────────────────────────────
-    'vershiny.cta_title': 'Join the community',
+    'vershiny.cta_title': 'Join the',
     'vershiny.cta_subtitle':
       'Participation is free, no experience needed, age 16+. If you have questions - message us directly.',
     'vershiny.cta_join': 'Join the community',
@@ -111,15 +102,6 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
     'vershiny.why_4_body':
       'Объединяемся с похожими проектами и открываем двери в самые нашим участникам',
 
-    // ── Mentors ─────────────────────────────────────────────────────────────
-    'vershiny.mentors_label': 'Менторство',
-    'vershiny.mentors_point_1': 'Разбор текущего уровня и пробелов',
-    'vershiny.mentors_point_2': 'Пошаговый план роста в направлении',
-    'vershiny.mentors_point_3': 'Регулярная обратная связь по проектам',
-    'vershiny.mentors_point_4': 'Рекомендации на стажировки и в команды',
-    'vershiny.mentors_prev': 'Показать предыдущий пункт',
-    'vershiny.mentors_next': 'Показать следующий пункт',
-
     // ── Directions ──────────────────────────────────────────────────────────
     'vershiny.directions_title': 'Четыре направления',
     'vershiny.directions_subtitle':
@@ -150,7 +132,7 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
     'vershiny.events_default_tag': 'Событие',
 
     // ── CTA ─────────────────────────────────────────────────────────────────
-    'vershiny.cta_title': 'Присоединяйтесь к сообществу',
+    'vershiny.cta_title': 'Вступайте в',
     'vershiny.cta_subtitle':
       'Участие бесплатное, опыт не нужен, возраст 16+. Есть вопросы - напишите нам напрямую.',
     'vershiny.cta_join': 'Вступить в сообщество',

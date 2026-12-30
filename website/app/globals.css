@@ -2867,19 +2867,19 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   }
 }
 
-/* Floating ecosystem collage on the home page. */
-@keyframes ecosystem-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+/* Auto-scrolling photo strip on the Vershiny page. */
+@keyframes vershiny-photos-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 
-.ecosystem-float {
-  animation: ecosystem-float 9s ease-in-out infinite;
+.vershiny-photos-scroll {
+  animation: vershiny-photos-scroll 24s linear infinite;
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ecosystem-float { animation: none; }
+  .vershiny-photos-scroll { animation: none; }
 }
 
 /* Dialog motion: opacity only. The shared dialog content already uses

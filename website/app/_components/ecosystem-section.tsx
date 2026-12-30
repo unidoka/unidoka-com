@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -19,6 +19,34 @@ import { useLanguage } from "@/providers/language-provider";
 const CYCLE_MS = 6000;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
+const photosFor = (slug: string, titlePrefix: string) =>
+  Array.from({ length: 24 }, (_, index) => ({
+    seed: `unidoka-${slug}-${index + 1}`,
+    titleKey: `${titlePrefix}.${(index % 8) + 1}`,
+  }));
+
+const photoUrl = (seed: string) =>
+  `https://picsum.photos/seed/${seed}/160/160`;
+
+const PHOTO_SIZE = 88;
+const CIRCLE_SPEEDS = [-1.9, 1, -0.55] as const;
+
+const PHOTO_SLOTS = [400, 540, 680]
+  .flatMap((radius, circle) => {
+    const count = Math.round((2 * Math.PI * radius) / 170);
+    const depth = Math.min(radius / 800, Math.PI / 2);
+    const falloff = 1 - Math.cos(depth);
+    const orbitRadius = 800 * Math.sin(depth);
+    return Array.from({ length: count }, (_, slot) => ({
+      circle,
+      angle: ((slot + (circle % 2) * 0.5) / count) * Math.PI * 2,
+      orbitRadius,
+      tilt: 0.9 * depth,
+      baseScale: 1 - 0.3 * falloff * 2,
+      baseOpacity: 0.78 * (1 - 0.55 * falloff),
+    }));
+  });
+
 const ITEMS = [
   {
     tabKey: "home.ecosystem.tab.vershiny",
@@ -33,6 +61,7 @@ const ITEMS = [
     href: "/vershiny_top",
     chip: "vershiny_top",
     Icon: UsersThree,
+    photos: photosFor("vershiny", "home.ecosystem.photo.vershiny"),
   },
   {
     tabKey: "home.ecosystem.tab.amorfa",
@@ -47,6 +76,7 @@ const ITEMS = [
     href: "/amorfa",
     chip: "amorfa",
     Icon: Code,
+    photos: photosFor("amorfa", "home.ecosystem.photo.amorfa"),
   },
   {
     tabKey: "home.ecosystem.tab.events",
@@ -61,6 +91,7 @@ const ITEMS = [
     href: "/events",
     chip: "events",
     Icon: CalendarBlank,
+    photos: photosFor("events", "home.ecosystem.photo.events"),
   },
   {
     tabKey: "home.ecosystem.tab.blog",
@@ -75,31 +106,8 @@ const ITEMS = [
     href: "/blog",
     chip: "blog",
     Icon: Newspaper,
+    photos: photosFor("blog", "home.ecosystem.photo.blog"),
   },
-] as const;
-
-/* Decorative background collage - swap picsum placeholders for real shots. */
-const FLOATING_PHOTOS = [
-  { x: 4, y: 10, size: 78, seed: "unidoka-1", rot: "rotate3d(-0.72, 0.69, 0, 0.45rad) scale(0.94)", labelKey: "home.ecosystem.tab.vershiny", delay: "0s", dur: "9s" },
-  { x: 10, y: 28, size: 84, seed: "unidoka-2", rot: "rotate3d(-0.28, 0.96, 0, 0.45rad) scale(0.96)", labelKey: "home.ecosystem.tab.amorfa", delay: "-2s", dur: "11s" },
-  { x: 4, y: 47, size: 76, seed: "unidoka-3", rot: "rotate3d(0.08, 0.99, 0, 0.45rad) scale(0.92)", labelKey: "home.ecosystem.tab.events", delay: "-4s", dur: "10s" },
-  { x: 9, y: 66, size: 86, seed: "unidoka-4", rot: "rotate3d(0.4, 0.92, 0, 0.45rad) scale(0.97)", labelKey: "home.ecosystem.tab.blog", delay: "-1s", dur: "12s" },
-  { x: 3, y: 85, size: 74, seed: "unidoka-5", rot: "rotate3d(0.68, 0.73, 0, 0.45rad) scale(0.9)", labelKey: "home.ecosystem.tab.vershiny", delay: "-3s", dur: "9s" },
-  { x: 17, y: 4, size: 70, seed: "unidoka-6", rot: "rotate3d(-0.85, 0.52, 0, 0.45rad) scale(0.88)", labelKey: "home.ecosystem.tab.amorfa", delay: "-5s", dur: "13s" },
-  { x: 33, y: 2, size: 74, seed: "unidoka-7", rot: "rotate3d(-0.96, 0.28, 0, 0.45rad) scale(0.9)", labelKey: "home.ecosystem.tab.events", delay: "-2.5s", dur: "10s" },
-  { x: 52, y: 4, size: 70, seed: "unidoka-8", rot: "rotate3d(-0.99, -0.12, 0, 0.45rad) scale(0.86)", labelKey: "home.ecosystem.tab.blog", delay: "-6s", dur: "12s" },
-  { x: 70, y: 3, size: 76, seed: "unidoka-9", rot: "rotate3d(-0.9, -0.44, 0, 0.45rad) scale(0.92)", labelKey: "home.ecosystem.tab.vershiny", delay: "-1.5s", dur: "11s" },
-  { x: 87, y: 5, size: 72, seed: "unidoka-10", rot: "rotate3d(-0.76, -0.65, 0, 0.45rad) scale(0.88)", labelKey: "home.ecosystem.tab.amorfa", delay: "-3.5s", dur: "9s" },
-  { x: 96, y: 12, size: 80, seed: "unidoka-11", rot: "rotate3d(-0.52, -0.85, 0, 0.45rad) scale(0.94)", labelKey: "home.ecosystem.tab.events", delay: "-4.5s", dur: "12s" },
-  { x: 92, y: 30, size: 86, seed: "unidoka-12", rot: "rotate3d(-0.08, -0.99, 0, 0.45rad) scale(0.97)", labelKey: "home.ecosystem.tab.blog", delay: "-2s", dur: "10s" },
-  { x: 96, y: 49, size: 76, seed: "unidoka-13", rot: "rotate3d(0.32, -0.95, 0, 0.45rad) scale(0.92)", labelKey: "home.ecosystem.tab.vershiny", delay: "-6s", dur: "13s" },
-  { x: 91, y: 68, size: 84, seed: "unidoka-14", rot: "rotate3d(0.64, -0.77, 0, 0.45rad) scale(0.95)", labelKey: "home.ecosystem.tab.amorfa", delay: "-3s", dur: "9s" },
-  { x: 97, y: 86, size: 74, seed: "unidoka-15", rot: "rotate3d(0.85, -0.52, 0, 0.45rad) scale(0.9)", labelKey: "home.ecosystem.tab.events", delay: "-1s", dur: "11s" },
-  { x: 82, y: 95, size: 70, seed: "unidoka-16", rot: "rotate3d(0.95, -0.3, 0, 0.45rad) scale(0.86)", labelKey: "home.ecosystem.tab.blog", delay: "-5s", dur: "12s" },
-  { x: 66, y: 97, size: 74, seed: "unidoka-17", rot: "rotate3d(0.99, 0.08, 0, 0.45rad) scale(0.9)", labelKey: "home.ecosystem.tab.vershiny", delay: "-2.5s", dur: "10s" },
-  { x: 48, y: 96, size: 70, seed: "unidoka-18", rot: "rotate3d(0.9, 0.44, 0, 0.45rad) scale(0.87)", labelKey: "home.ecosystem.tab.amorfa", delay: "-4s", dur: "13s" },
-  { x: 31, y: 97, size: 76, seed: "unidoka-19", rot: "rotate3d(0.74, 0.67, 0, 0.45rad) scale(0.92)", labelKey: "home.ecosystem.tab.events", delay: "-1.5s", dur: "9s" },
-  { x: 15, y: 92, size: 72, seed: "unidoka-20", rot: "rotate3d(0.56, 0.83, 0, 0.45rad) scale(0.88)", labelKey: "home.ecosystem.tab.blog", delay: "-3.5s", dur: "11s" },
 ] as const;
 
 export default function EcosystemSection() {
@@ -107,17 +115,179 @@ export default function EcosystemSection() {
   const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const photoRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const hoveredRef = useRef(-1);
+  const spinRef = useRef(0);
+  const swingRef = useRef<{
+    start: number;
+    from: number;
+    to: number;
+  } | null>(null);
+  const firstRenderRef = useRef(true);
 
   const base = lang === "en" ? "/en" : "";
   const item = ITEMS[active];
   const Icon = item.Icon;
 
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
+    const from = spinRef.current;
+    swingRef.current = {
+      start: performance.now(),
+      from,
+      to: from + 1.6,
+    };
+  }, [active]);
+
+  useEffect(() => {
+    const next = (active + 1) % ITEMS.length;
+    for (const photo of ITEMS[next].photos) {
+      const img = new Image();
+      img.src = photoUrl(photo.seed);
+    }
+  }, [active]);
+
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    const hoverAmounts = new Float32Array(PHOTO_SLOTS.length);
+    let width = 0;
+    let height = 0;
+    let cx = 0;
+    let cy = 0;
+
+    const measure = () => {
+      const fieldRect = field.getBoundingClientRect();
+      width = fieldRect.width;
+      height = fieldRect.height;
+      const card = cardRef.current;
+      if (!card) return;
+      const cardRect = card.getBoundingClientRect();
+      cx = cardRect.left + cardRect.width / 2 - fieldRect.left;
+      cy = cardRect.top + cardRect.height / 2 - fieldRect.top;
+    };
+
+    const apply = (now: number) => {
+      const t = now / 1000;
+      const swing = swingRef.current;
+      let offset = spinRef.current;
+      if (swing) {
+        const progress = Math.min(
+          1,
+          Math.max(0, (now - swing.start) / 1100),
+        );
+        const eased =
+          progress < 0.5
+            ? 4 * progress ** 3
+            : 1 - (-2 * progress + 2) ** 3 / 2;
+        offset = swing.from + (swing.to - swing.from) * eased;
+        spinRef.current = offset;
+        if (progress >= 1) swingRef.current = null;
+      }
+
+      for (let index = 0; index < PHOTO_SLOTS.length; index += 1) {
+        const el = photoRefs.current[index];
+        if (!el) continue;
+        const slot = PHOTO_SLOTS[index];
+        const angle =
+          slot.angle +
+          (CIRCLE_SPEEDS[slot.circle] ?? 1) * (0.02 * t + offset);
+        const px = Math.cos(angle);
+        const py = Math.sin(angle);
+        let hover = hoverAmounts[index];
+        hover += ((hoveredRef.current === index ? 1 : 0) - hover) * 0.18;
+        if (hover < 0.001) hover = 0;
+        hoverAmounts[index] = hover;
+
+        const left = cx + px * slot.orbitRadius - PHOTO_SIZE / 2;
+        const top = cy + py * slot.orbitRadius - PHOTO_SIZE / 2;
+        const visible =
+          left > -160 && left < width && top > -160 && top < height;
+        const visibility = visible ? "visible" : "hidden";
+        if (el.style.visibility !== visibility) el.style.visibility = visibility;
+        if (!visible) continue;
+
+        el.style.opacity = (
+          slot.baseOpacity +
+          (1 - slot.baseOpacity) * hover
+        ).toFixed(3);
+        const zIndex = hover > 0 ? "10" : "";
+        if (el.style.zIndex !== zIndex) el.style.zIndex = zIndex;
+        el.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) perspective(500px) rotate3d(${(-py).toFixed(3)}, ${px.toFixed(3)}, 0, ${(slot.tilt * (1 - hover)).toFixed(3)}rad) scale(${(slot.baseScale * (1 + 0.06 * hover)).toFixed(3)})`;
+      }
+    };
+
+    let raf = 0;
+    let inView = false;
+    let desktop = window.matchMedia("(min-width: 768px)").matches;
+    const tick = (now: number) => {
+      apply(now);
+      raf = window.requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (!raf && !reduce && desktop && inView) {
+        raf = window.requestAnimationFrame(tick);
+      }
+    };
+    const stop = () => {
+      if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    const resize = new ResizeObserver(() => {
+      measure();
+      if (!raf) apply(performance.now());
+    });
+    resize.observe(field);
+    if (cardRef.current) resize.observe(cardRef.current);
+
+    const intersection = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView) start();
+        else stop();
+      },
+      { threshold: 0.2 },
+    );
+    intersection.observe(field);
+
+    const media = window.matchMedia("(min-width: 768px)");
+    const onMediaChange = () => {
+      desktop = media.matches;
+      if (desktop && inView) {
+        measure();
+        apply(performance.now());
+        start();
+      } else {
+        stop();
+      }
+    };
+    media.addEventListener("change", onMediaChange);
+
+    measure();
+    apply(performance.now());
+
+    return () => {
+      stop();
+      resize.disconnect();
+      intersection.disconnect();
+      media.removeEventListener("change", onMediaChange);
+    };
+  }, [reduce]);
+
   return (
     <section className="relative overflow-hidden bg-(--bg) py-16 text-(--on-bg-high) md:py-24">
-      {/* Tilted photo field, like Exa's index collage. */}
       <div
+        ref={fieldRef}
         aria-hidden
-        className="pointer-events-none absolute inset-0 hidden md:block"
+        className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block"
         style={{
           maskImage:
             "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
@@ -125,40 +295,40 @@ export default function EcosystemSection() {
             "linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
         }}
       >
-        {FLOATING_PHOTOS.map((photo) => (
-          <div
-            key={photo.seed}
-            className="group pointer-events-auto absolute left-0 top-0"
-            style={{
-              left: `${photo.x}%`,
-              top: `${photo.y}%`,
-              width: photo.size,
-              transform: `translate(-50%, -50%) perspective(500px) ${photo.rot}`,
-            }}
-          >
-            <span
-              className="ecosystem-float relative block"
-              style={{
-                animationDelay: photo.delay,
-                animationDuration: photo.dur,
+        {PHOTO_SLOTS.map((slot, index) => {
+          const photo = item.photos[index % item.photos.length];
+          return (
+            <div
+              key={index}
+              ref={(el) => {
+                photoRefs.current[index] = el;
               }}
+              onPointerEnter={() => {
+                hoveredRef.current = index;
+              }}
+              onPointerLeave={() => {
+                if (hoveredRef.current === index) hoveredRef.current = -1;
+              }}
+              className="group pointer-events-auto invisible absolute left-0 top-0 will-change-transform"
+              style={{ width: PHOTO_SIZE }}
             >
               <img
-                src={`https://picsum.photos/seed/${photo.seed}/160/160`}
+                src={photoUrl(photo.seed)}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="block aspect-square w-full object-cover opacity-60 shadow-[0_1px_3px_rgb(0_0_0/0.18)] transition-[opacity,transform] duration-300 group-hover:scale-[1.05] group-hover:opacity-100"
+                draggable={false}
+                className="block aspect-square w-full object-cover shadow-[0_1px_3px_rgb(0_0_0/0.18)]"
               />
-            </span>
-            <span className="pointer-events-none absolute left-0 top-full mt-1.5 whitespace-nowrap font-mono text-body-6 uppercase tracking-widest text-(--on-bg-low) opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-              {t(photo.labelKey)}
-            </span>
-          </div>
-        ))}
+              <span className="pointer-events-none absolute left-0 top-full mt-1.5 whitespace-nowrap bg-(--bg)/85 px-1.5 py-0.5 text-body-5 text-(--on-bg-high) opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                {t(photo.titleKey)}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
-      <Container className="relative z-10">
+      <Container className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_h2]:pointer-events-auto [&_p]:pointer-events-auto [&_pre]:pointer-events-auto [&_ul]:pointer-events-auto">
         <div className="flex flex-col gap-10 md:gap-16">
           <div className="grid grid-cols-1 gap-x-6 md:grid-cols-12">
             <div className="flex flex-col items-start md:col-span-6">
@@ -252,7 +422,10 @@ export default function EcosystemSection() {
 
               {/* Stat + info card */}
               <div className="md:col-span-8 md:flex md:items-center">
-                <div className="relative w-full max-w-[420px] md:mr-8 md:ml-auto">
+                <div
+                  ref={cardRef}
+                  className="relative w-full max-w-[420px] md:mr-8 md:ml-auto"
+                >
                   {/* Dashed measure lines extending past the card. */}
                   <div
                     aria-hidden
