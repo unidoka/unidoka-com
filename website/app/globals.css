@@ -2867,6 +2867,21 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   }
 }
 
+/* Floating ecosystem collage on the home page. */
+@keyframes ecosystem-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.ecosystem-float {
+  animation: ecosystem-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecosystem-float { animation: none; }
+}
+
 /* Dialog motion: opacity only. The shared dialog content already uses
    translate(-50%, -50%) for centering; tw-animate's transform-based
    keyframes were overriding it, which made the dialog jump on open. */

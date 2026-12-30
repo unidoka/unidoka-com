@@ -29,7 +29,22 @@ if _notif_missing:
 if not os.getenv("TELEGRAM_BOT_TOKEN"):
     logger.warning("Telegram notifications DISABLED — TELEGRAM_BOT_TOKEN not set")
 
-app = FastAPI(title="Main Service", version="1.0.0", root_path="/api")
+# In production /docs, /redoc and /openapi.json are disabled in FastAPI;
+# the public /docs page is served by Next.js (legal documents). Set
+# ENVIRONMENT=development locally to keep Swagger available.
+_is_production = os.getenv("ENVIRONMENT", "production").strip().lower() in {
+    "prod",
+    "production",
+}
+
+app = FastAPI(
+    title="Main Service",
+    version="1.0.0",
+    root_path="/api",
+    docs_url=None if _is_production else "/docs",
+    redoc_url=None if _is_production else "/redoc",
+    openapi_url=None if _is_production else "/openapi.json",
+)
 
 # LLM context: ALLOWED_ORIGINS accepts exact origins AND wildcards like
 # "https://*.unidoka.com". Wildcard entries collapse into a single

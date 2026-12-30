@@ -25,6 +25,7 @@ services:
       - 1.1.1.1
     env_file: ../.env
     environment:
+      - ENVIRONMENT=${ENVIRONMENT:-production}
       - MAIN_DB_HOST=main-db
       - CACHE_HOST=valkey
     volumes:
@@ -58,8 +59,9 @@ services:
       - "traefik.enable=true"
       # Only claim paths FastAPI serves. PathPrefix('/api') would also
       # swallow /api/admin-secret and /api/revalidate — both Next.js
-      # route handlers that live on the frontend.
-      - "traefik.http.routers.main-service.rule=PathPrefix(`/api/v1`) || PathPrefix(`/docs`) || PathPrefix(`/health`)"
+      # route handlers that live on the frontend. /docs is served by
+      # Next.js in production (FastAPI docs are disabled there).
+      - "traefik.http.routers.main-service.rule=PathPrefix(`/api/v1`) || PathPrefix(`/health`)"
       - "traefik.http.routers.main-service.priority=100"
       - "traefik.http.routers.main-service.entrypoints=${ENTRYPOINT}"
       - "traefik.http.routers.main-service.tls=${TLS_ENABLED}"

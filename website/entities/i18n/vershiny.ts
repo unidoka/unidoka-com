@@ -9,7 +9,7 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
     'vershiny.hero_subtitle':
       'Mentorship, internships and real projects for people who want to grow faster.',
     'vershiny.hero_cta': 'Get started',
-    'vershiny.hero_replay': 'Replay animation',
+    'vershiny.hero_replay': 'Show braille animation',
     'vershiny.title_1': 'Connecting talents,',
     'vershiny.title_2': 'AI and solutions.',
     'vershiny.subtitle':
@@ -34,6 +34,7 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
       'Networking, like-minded people and teams that grow together with you.',
 
     // ── Mentors ─────────────────────────────────────────────────────────────
+    'vershiny.mentors_label': 'Mentorship',
     'vershiny.mentors_point_1': 'Breakdown of your current level and gaps',
     'vershiny.mentors_point_2': 'A step-by-step growth plan for your direction',
     'vershiny.mentors_point_3': 'Regular project feedback',
@@ -86,6 +87,7 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
     'vershiny.hero_subtitle':
       'Менторство, стажировки и реальные проекты для тех, кто хочет создавать будущее',
     'vershiny.hero_cta': 'Присоединиться к нам',
+    'vershiny.hero_replay': 'Показать braille-анимацию',
     'vershiny.title_1': 'Постигаем -',
     'vershiny.title_2': 'достигая',
     'vershiny.subtitle':
@@ -110,6 +112,7 @@ export const vershinyTranslations: Record<Language, Record<string, string>> = {
       'Объединяемся с похожими проектами и открываем двери в самые нашим участникам',
 
     // ── Mentors ─────────────────────────────────────────────────────────────
+    'vershiny.mentors_label': 'Менторство',
     'vershiny.mentors_point_1': 'Разбор текущего уровня и пробелов',
     'vershiny.mentors_point_2': 'Пошаговый план роста в направлении',
     'vershiny.mentors_point_3': 'Регулярная обратная связь по проектам',

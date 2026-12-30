@@ -13,7 +13,6 @@ import { ThemeSwitcher } from "../theme-switcher";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/providers/language-provider";
 import { rootDomainUrl } from "@/utils/root-domain";
-import { SERVICES_META } from "@/app/_data/services/meta";
 import { MadeOnAmorfa } from "@/components/made-on-amorfa";
 import Link from "next/link";
 
@@ -62,16 +61,18 @@ export default function Footer() {
     },
   ];
 
-  // Services column. The slugs are the source of truth (they match
-  // the real /services/<slug> routes); the label comes from i18n so
-  // an EN visitor sees "Branding" instead of the Russian shortTitle
-  // baked into SERVICES_META. `t()` falls through to the key if a
-  // translation is missing, which fails loudly rather than silently
-  // rendering the wrong language.
-  const serviceLinks = SERVICES_META.map((s) => ({
-    title: t(`footer.service.${s.slug}`),
-    href: rootLink(`/services/${s.slug}`),
-  }));
+  const partnerLinks = [
+    {
+      title: t("footer.partner.vershiny"),
+      href: rootLink("/vershiny_top"),
+      external: false,
+    },
+    {
+      title: t("footer.partner.become"),
+      href: "https://t.me/niyaz_gimadiev",
+      external: true,
+    },
+  ];
 
   const pathname = usePathname();
   const isFullWidth =
@@ -82,7 +83,7 @@ export default function Footer() {
   return (
     <footer className="bg-(--bg) pt-20 pb-32 border-t border-(--outline)">
       <Container variant={isFullWidth ? "full-width" : "default"}>
-        {/* Four columns: brand · agency · services · legal */}
+        {/* Four columns: brand · agency · partners · legal */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-12 lg:gap-10 mb-20">
           {/* Brand */}
           <div className="flex flex-col gap-6 max-w-sm">
@@ -125,20 +126,31 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Services column */}
+          {/* Partners column */}
           <div className="flex flex-col gap-4">
             <h4 className="text-body-4  uppercase tracking-widest text-(--on-bg-low)">
-              {t("footer.services")}
+              {t("footer.partners")}
             </h4>
             <ul className="flex flex-col gap-2">
-              {serviceLinks.map((link) => (
+              {partnerLinks.map((link) => (
                 <li key={link.title}>
-                  <NavLink
-                    href={link.href}
-                    className="text-body-3 text-(--on-bg-medium) hover:text-(--primary) transition-colors p-0 bg-transparent!"
-                  >
-                    {link.title}
-                  </NavLink>
+                  {link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-body-3 text-(--on-bg-medium) hover:text-(--primary) transition-colors p-0 bg-transparent!"
+                    >
+                      {link.title}
+                    </a>
+                  ) : (
+                    <NavLink
+                      href={link.href}
+                      className="text-body-3 text-(--on-bg-medium) hover:text-(--primary) transition-colors p-0 bg-transparent!"
+                    >
+                      {link.title}
+                    </NavLink>
+                  )}
                 </li>
               ))}
             </ul>

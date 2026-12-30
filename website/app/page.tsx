@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ScrollReveal } from "@/components/layout/animation/scroll-reveal";
 import { getLocale } from "@/i18n/server";
-import { getLogoAscii } from "@/lib/logo-ascii";
 import HeroSection from "./_components/hero-section";
 import HowWeDoItSection from "./_components/how-we-do-it-section";
+import EcosystemSection from "./_components/ecosystem-section";
 import BestWorksSection from "./_components/best-projects-section";
 import ConsultSection from "./_components/consult-section";
 
@@ -69,13 +68,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Home() {
   return (
     <>
-      <HeroSection mask={getLogoAscii()} />
-      <ScrollReveal threshold={0.05}>
-        <HowWeDoItSection />
-      </ScrollReveal>
-      {/* <ScrollReveal delay={100} threshold={0.05}>
-        <BestWorksSection />
-      </ScrollReveal> */}
+      <HeroSection />
+      <HowWeDoItSection />
+      <EcosystemSection />
+      {/* <BestWorksSection /> */}
       <ConsultSection />
     </>
   );

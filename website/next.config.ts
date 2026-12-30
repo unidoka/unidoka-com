@@ -64,8 +64,6 @@ const nextConfig: NextConfig = {
     // unused.
     rewrites.push(
       { source: "/api/v1/:path*", destination: `${backend}/api/v1/:path*` },
-      { source: "/docs", destination: `${backend}/docs` },
-      { source: "/docs/:path*", destination: `${backend}/docs/:path*` },
       { source: "/health", destination: `${backend}/health` },
     );
 

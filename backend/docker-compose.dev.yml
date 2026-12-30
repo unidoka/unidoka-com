@@ -24,6 +24,7 @@ services:
       # Dev only. Prod reaches main-service through Traefik only.
       - "8000:8000"
     environment:
+      - ENVIRONMENT=development
       - MAIN_DB_HOST=main-db
       - PYTHONUNBUFFERED=1
       # Reload watcher is noisy — cap it at the source tree, not /app

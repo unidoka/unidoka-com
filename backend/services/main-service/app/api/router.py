@@ -20,6 +20,7 @@ from app.api.v1 import (
     articles,
     users,
     marketing,
+    consult,
     search,
 )
 
@@ -44,4 +45,5 @@ router.include_router(solutions.router)
 router.include_router(articles.router)
 router.include_router(uploads.router)
 router.include_router(users.router)
+router.include_router(consult.router)
 router.include_router(search.router)

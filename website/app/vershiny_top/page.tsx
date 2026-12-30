@@ -3,7 +3,6 @@ import { getLocale } from "@/i18n/server";
 import { ScrollReveal } from "@/components/layout/animation/scroll-reveal";
 import { HeroSection } from "./_components/hero-section";
 import { WhySection } from "./_components/why-section";
-import { MentorsSection } from "./_components/mentors-section";
 import { DirectionsSection } from "./_components/directions-section";
 import { EventsSection } from "./_components/events-section";
 import { CtaSection } from "./_components/cta-section";
@@ -58,9 +57,6 @@ export default function VershinyTopPage() {
       <HeroSection />
       <ScrollReveal threshold={0.05}>
         <WhySection />
-      </ScrollReveal>
-      <ScrollReveal threshold={0.05}>
-        <MentorsSection />
       </ScrollReveal>
       <ScrollReveal threshold={0.05}>
         <DirectionsSection />

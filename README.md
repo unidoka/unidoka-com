@@ -51,9 +51,12 @@ describes, not in one giant monolith.
 
 All services run in Docker. Hot reload is on for both FastAPI
 (`uvicorn --reload`) and Next.js (`next dev`). No Traefik: the browser
-talks to Next.js on `:3000`, and Next.js proxies `/api/v1/*`, `/docs`,
-and `/health` to `main-service` inside the Docker network — same-origin
-API, no CORS, no cross-origin cookie issues.
+talks to Next.js on `:3000`, and Next.js proxies `/api/v1/*` and `/health`
+to `main-service` inside the Docker network — same-origin API, no CORS,
+no cross-origin cookie issues. Swagger stays available on the backend
+directly at `:8000/docs` in dev (`ENVIRONMENT=development`); in
+production FastAPI's `/docs`, `/redoc`, and `/openapi.json` are disabled
+and `/docs` is served by Next.js.
 
 ```bash
 # 1. Env — DB password, JWT secret, SMTP creds, ...
@@ -108,7 +111,7 @@ docker compose --profile prod exec main-service alembic upgrade head
 | Service | Role | Source file |
 |---|---|---|
 | `traefik` | Reverse proxy + TLS | `docker-compose.yml` |
-| `main-service` | FastAPI (`/api/v1`, `/docs`, `/health`) | `backend/docker-compose.yml` |
+| `main-service` | FastAPI (`/api/v1`, `/health`) | `backend/docker-compose.yml` |
 | `main-db` | PostgreSQL 15 | `backend/docker-compose.yml` |
 | `valkey` | Cache / rate limits / OTPs | `backend/docker-compose.yml` |
 | `next-js` | Next.js standalone | `website/docker-compose.yml` |

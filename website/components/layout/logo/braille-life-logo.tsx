@@ -14,8 +14,22 @@ interface BrailleLifeLogoProps {
   replayKey?: number | string;
   /** Colour of the advancing edge and young dots. */
   accent?: string;
+  /** Pointer-driven ripple/wave distortion of the dot field. */
+  interactive?: boolean;
+  /** Slow idle waves that keep the mark alive without interaction. */
+  ambient?: boolean;
   className?: string;
 }
+
+type Wave = {
+  x: number;
+  y: number;
+  start: number;
+  strength: number;
+  speed: number;
+  band: number;
+  life: number;
+};
 
 type Grid = {
   cols: number;
@@ -28,7 +42,7 @@ const DEFAULT_ACCENT = "#F17735";
 // Each grid cell holds one Braille character: 2 columns x 4 rows of thick dots.
 const CELL_W = 8;
 const CELL_H = 14;
-const MAX_COLS = 256;
+const MAX_COLS = 320;
 const STEP_MS = 150;
 
 const GROWTH_TICKS = 28;
@@ -39,8 +53,6 @@ const MAX_DENSITY = 0.95;
 const GROWTH_RATE = 0.06;
 const MAX_BIRTHS_PER_TICK = 24;
 const SEASON_TICKS = 30;
-const DIVISION_RATE = 0.003;
-const MAX_DIVISIONS_PER_TICK = 6;
 const MAX_AGE = 255;
 
 const NEIGHBOURS = [
@@ -127,34 +139,6 @@ function parseViewBox(viewBox: string): [number, number, number, number] | null 
   return [x, y, w, h];
 }
 
-function trimGrid(grid: Grid): Grid {
-  const { cols, rows, mask } = grid;
-  let minX = cols;
-  let minY = rows;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < cols; x += 1) {
-      if (!mask[y * cols + x]) continue;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-  }
-  if (maxX < minX || maxY < minY) return grid;
-  const outCols = maxX - minX + 1;
-  const outRows = maxY - minY + 1;
-  if (outCols === cols && outRows === rows) return grid;
-  const next = new Uint8Array(outCols * outRows);
-  for (let y = 0; y < outRows; y += 1) {
-    for (let x = 0; x < outCols; x += 1) {
-      next[y * outCols + x] = mask[(y + minY) * cols + (x + minX)];
-    }
-  }
-  return { cols: outCols, rows: outRows, mask: next };
-}
-
 function rasterizePaths(
   paths: readonly string[],
   viewBox: string,
@@ -168,7 +152,12 @@ function rasterizePaths(
     Math.round((cols * CELL_W * vh) / (CELL_H * vw)),
   );
 
+  // Size the scratch canvas to the viewBox before hit-testing. A default
+  // 300x150 canvas clips isPointInPath to its bounds and would drop the
+  // right/bottom parts of a wide logo like 1200x300.
   const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(vx + vw));
+  canvas.height = Math.max(1, Math.ceil(vy + vh));
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   let compiled: Path2D[];
@@ -179,19 +168,28 @@ function rasterizePaths(
   }
 
   const mask = new Uint8Array(cols * rows);
+  const samples = [0.25, 0.75];
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < cols; x += 1) {
-      const px = vx + ((x + 0.5) / cols) * vw;
-      const py = vy + ((y + 0.5) / rows) * vh;
-      for (const path of compiled) {
-        if (ctx.isPointInPath(path, px, py)) {
-          mask[y * cols + x] = 1;
-          break;
+      let on = 0;
+      outer: for (const oy of samples) {
+        for (const ox of samples) {
+          const px = vx + ((x + ox) / cols) * vw;
+          const py = vy + ((y + oy) / rows) * vh;
+          for (const path of compiled) {
+            if (ctx.isPointInPath(path, px, py)) {
+              on = 1;
+              break outer;
+            }
+          }
         }
       }
+      mask[y * cols + x] = on;
     }
   }
-  return trimGrid({ cols, rows, mask });
+  // Keep the full viewBox framing (do not trim) so the whole mark stays
+  // visible and its aspect ratio matches the SVG layout.
+  return { cols, rows, mask };
 }
 
 function cellNoise(i: number): number {
@@ -255,6 +253,8 @@ function addBrailleCellPath(
   y: number,
   pattern: number,
   radiusScale = 1,
+  ox = 0,
+  oy = 0,
 ) {
   const subW = CELL_W / 2;
   const subH = CELL_H / 4;
@@ -262,19 +262,11 @@ function addBrailleCellPath(
   for (let bit = 0; bit < 8; bit += 1) {
     if (!(pattern & (1 << bit))) continue;
     const [dx, dy] = dotPosition(bit);
-    const cx = x + (dx + 0.5) * subW;
-    const cy = y + (dy + 0.5) * subH;
+    const cx = x + (dx + 0.5) * subW + ox;
+    const cy = y + (dy + 0.5) * subH + oy;
     ctx.moveTo(cx + radius, cy);
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   }
-}
-
-function maturePattern(x: number, y: number, tick: number): number {
-  // Thick braille: mostly full 8-dot cells, with a slow one-dot shimmer.
-  const phase = (tick + x * 7 + y * 11) % 17;
-  if (phase !== 0) return FULL_CELL;
-  const bit = (x * 5 + y * 3 + (tick >> 1)) % 8;
-  return FULL_CELL & ~(1 << bit);
 }
 
 /**
@@ -282,8 +274,8 @@ function maturePattern(x: number, y: number, tick: number): number {
  *
  * The mask can come from a text silhouette or straight from SVG paths:
  * each cell becomes a 2x4 dot matrix and grows outward from its centre.
- * Young dots are accent-coloured; mature cells fill the logo with dense
- * Braille cells. Click to replay growth from the seed.
+ * Young dots are accent-coloured; mature cells form a stable, detailed
+ * Braille field that softly ripples on hover, click, and on idle.
  */
 export function BrailleLifeLogo({
   mask,
@@ -291,9 +283,12 @@ export function BrailleLifeLogo({
   viewBox = "0 0 100 100",
   replayKey = 0,
   accent = DEFAULT_ACCENT,
+  interactive = false,
+  ambient = false,
   className,
 }: BrailleLifeLogoProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wavesRef = useRef<Wave[]>([]);
   const maskGrid = useMemo(() => (mask ? parseMask(mask) : null), [mask]);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -399,28 +394,8 @@ export function BrailleLifeLogo({
         }
       }
 
-      if (density < MAX_DENSITY * 0.98) return;
-      let divisions = 0;
-      for (let y = 0; y < rows; y += 1) {
-        for (let x = 0; x < cols; x += 1) {
-          if (divisions >= MAX_DIVISIONS_PER_TICK) return;
-          const i = y * cols + x;
-          if (ages[i] < MATURITY || Math.random() >= DIVISION_RATE) continue;
-          const start = Math.floor(Math.random() * NEIGHBOURS.length);
-          for (let k = 0; k < NEIGHBOURS.length; k += 1) {
-            const [dx, dy] = NEIGHBOURS[(start + k) % NEIGHBOURS.length];
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-            const j = ny * cols + nx;
-            if (!cells[j] || ages[j] === 0) continue;
-            ages[i] = 1;
-            ages[j] = 1;
-            divisions += 1;
-            break;
-          }
-        }
-      }
+      // Deliberately no cell division/death cycle: once filled, the mark
+      // stays stable and only moves with the soft wave layer.
     };
 
     const step = () => {
@@ -432,40 +407,75 @@ export function BrailleLifeLogo({
       }
     };
 
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const waveAt = (cx: number, cy: number, now: number) => {
+      let ox = 0;
+      let oy = 0;
+      let amount = 0;
+      const waves = wavesRef.current;
+      for (let wi = 0; wi < waves.length; wi += 1) {
+        const w = waves[wi];
+        const age = (now - w.start) / 1000;
+        if (age < 0 || age > w.life) continue;
+        const dx = cx - w.x;
+        const dy = cy - w.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const radius = age * w.speed;
+        const delta = dist - radius;
+        if (delta > w.band || delta < -w.band) continue;
+        const fall = 1 - Math.abs(delta) / w.band;
+        const env = fall * fall * (3 - 2 * fall);
+        const fade = 1 - age / w.life;
+        const energy = env * fade * w.strength;
+        const osc =
+          Math.cos((delta / w.band) * Math.PI * 1.5) +
+          Math.sin((delta / w.band) * Math.PI * 4) * 0.22;
+        const swirl = Math.sin((delta / w.band) * Math.PI) * 0.16;
+        const magnitude = energy * osc * 11;
+        if (dist > 0.0001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          ox += nx * magnitude - ny * energy * swirl * 11;
+          oy += ny * magnitude + nx * energy * swirl * 11;
+        }
+        if (energy > amount) amount = energy;
+      }
+      return { ox, oy, amount };
+    };
+
+    const renderBase = (target: CanvasRenderingContext2D) => {
+      target.clearRect(0, 0, canvas.width, canvas.height);
 
       // Whisper of the not-yet-grown mark: a single faint Braille dot.
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.14;
-      ctx.beginPath();
+      target.fillStyle = color;
+      target.globalAlpha = 0.14;
+      target.beginPath();
       for (let y = 0; y < rows; y += 1) {
         for (let x = 0; x < cols; x += 1) {
           const i = y * cols + x;
           if (!cells[i] || ages[i]) continue;
-          addBrailleCellPath(ctx, x * CELL_W, y * CELL_H, 0b00010001, 0.55);
+          addBrailleCellPath(target, x * CELL_W, y * CELL_H, 0b00010001, 0.55);
         }
       }
-      ctx.fill();
+      target.fill();
 
       // Growing edge: empty cells next to life.
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.6;
-      ctx.beginPath();
+      target.fillStyle = accent;
+      target.globalAlpha = 0.6;
+      target.beginPath();
       for (let y = 0; y < rows; y += 1) {
         for (let x = 0; x < cols; x += 1) {
           const i = y * cols + x;
           if (!cells[i] || ages[i]) continue;
           if (neighbours(x, y) === 0) continue;
-          addBrailleCellPath(ctx, x * CELL_W, y * CELL_H, 0b00010101, 0.7);
+          addBrailleCellPath(target, x * CELL_W, y * CELL_H, 0b00010101, 0.7);
         }
       }
-      ctx.fill();
+      target.fill();
 
       // Young cells: accent-coloured partial Braille cells.
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
+      target.fillStyle = accent;
+      target.globalAlpha = 1;
+      target.beginPath();
       for (let y = 0; y < rows; y += 1) {
         for (let x = 0; x < cols; x += 1) {
           const i = y * cols + x;
@@ -473,38 +483,32 @@ export function BrailleLifeLogo({
           if (!age || age >= MATURITY) continue;
           const stepIndex = Math.min(age - 1, YOUNG_PATTERNS.length - 1);
           addBrailleCellPath(
-            ctx,
+            target,
             x * CELL_W,
             y * CELL_H,
             YOUNG_PATTERNS[stepIndex],
           );
         }
       }
-      ctx.fill();
+      target.fill();
 
-      // Mature cells: thick, dense Braille cells.
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.92;
-      ctx.beginPath();
+      // Mature cells: stable, dense Braille cells.
+      target.fillStyle = color;
+      target.globalAlpha = 0.92;
+      target.beginPath();
       for (let y = 0; y < rows; y += 1) {
         for (let x = 0; x < cols; x += 1) {
           const i = y * cols + x;
-          const age = ages[i];
-          if (age < MATURITY) continue;
-          addBrailleCellPath(
-            ctx,
-            x * CELL_W,
-            y * CELL_H,
-            maturePattern(x, y, tick),
-          );
+          if (ages[i] < MATURITY) continue;
+          addBrailleCellPath(target, x * CELL_W, y * CELL_H, FULL_CELL);
         }
       }
-      ctx.fill();
-
-      ctx.globalAlpha = 1;
+      target.fill();
+      target.globalAlpha = 1;
     };
 
     if (reducedMotion) {
+      wavesRef.current = [];
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = color;
       ctx.globalAlpha = 0.85;
@@ -521,15 +525,263 @@ export function BrailleLifeLogo({
       return;
     }
 
+    const baseCanvas = document.createElement("canvas");
+    baseCanvas.width = canvas.width;
+    baseCanvas.height = canvas.height;
+    const baseCtx = baseCanvas.getContext("2d");
+    if (!baseCtx) {
+      theme.disconnect();
+      return;
+    }
+
+    const composite = (now: number) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(baseCanvas, 0, 0);
+      if (wavesRef.current.length === 0) return;
+
+      // Only cells touched by a wavefront are redrawn over the cached
+      // base layer, keeping ripples smooth at high grid detail.
+      const active: number[] = [];
+      for (let y = 0; y < rows; y += 1) {
+        for (let x = 0; x < cols; x += 1) {
+          const i = y * cols + x;
+          if (!cells[i]) continue;
+          const wa = waveAt(
+            x * CELL_W + CELL_W / 2,
+            y * CELL_H + CELL_H / 2,
+            now,
+          );
+          if (
+            wa.amount > 0.01 ||
+            Math.abs(wa.ox) > 0.05 ||
+            Math.abs(wa.oy) > 0.05
+          ) {
+            active.push(i);
+          }
+        }
+      }
+      if (active.length === 0) return;
+
+      for (let a = 0; a < active.length; a += 1) {
+        const i = active[a];
+        const x = i % cols;
+        const y = Math.floor(i / cols);
+        ctx.clearRect(x * CELL_W, y * CELL_H, CELL_W, CELL_H);
+      }
+
+      const drawGroup = (
+        patternFor: (
+          x: number,
+          y: number,
+          age: number,
+          amount: number,
+        ) => number | null,
+        radiusFor: (amount: number) => number,
+        fill: string,
+        alpha: number,
+      ) => {
+        ctx.fillStyle = fill;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        let drew = false;
+        for (let a = 0; a < active.length; a += 1) {
+          const i = active[a];
+          const x = i % cols;
+          const y = Math.floor(i / cols);
+          const age = ages[i];
+          const wa = waveAt(
+            x * CELL_W + CELL_W / 2,
+            y * CELL_H + CELL_H / 2,
+            now,
+          );
+          const pattern = patternFor(x, y, age, wa.amount);
+          if (pattern === null) continue;
+          addBrailleCellPath(
+            ctx,
+            x * CELL_W,
+            y * CELL_H,
+            pattern,
+            radiusFor(wa.amount),
+            wa.ox,
+            wa.oy,
+          );
+          drew = true;
+        }
+        if (drew) ctx.fill();
+      };
+
+      drawGroup(
+        (_x, _y, age) => (age === 0 ? 0b00010001 : null),
+        () => 0.55,
+        color,
+        0.14,
+      );
+      drawGroup(
+        (x, y, age) =>
+          age === 0 && neighbours(x, y) > 0 ? 0b00010101 : null,
+        () => 0.7,
+        accent,
+        0.6,
+      );
+      drawGroup(
+        (_x, _y, age) =>
+          age > 0 && age < MATURITY
+            ? YOUNG_PATTERNS[Math.min(age - 1, YOUNG_PATTERNS.length - 1)]
+            : null,
+        (amount) => 1 + amount * 0.25,
+        accent,
+        1,
+      );
+      drawGroup(
+        (_x, _y, age) => (age >= MATURITY ? FULL_CELL : null),
+        (amount) => 1 + Math.min(0.34, amount * 0.3),
+        color,
+        0.92,
+      );
+      drawGroup(
+        (_x, _y, age, amount) =>
+          age >= MATURITY && amount > 0.14 ? FULL_CELL : null,
+        (amount) => 1 + Math.min(0.34, amount * 0.3),
+        accent,
+        0.42,
+      );
+      ctx.globalAlpha = 1;
+    };
+
+    let hoverActive = false;
+    let hoverX = 0;
+    let hoverY = 0;
+    let lastHoverWave = 0;
+    let nextAmbientWave = performance.now() + 1600;
+
+    const spawnWave = (
+      x: number,
+      y: number,
+      kind: "hover" | "click" | "ambient",
+    ) => {
+      const width = Math.max(1, canvas.width);
+      const wave: Wave =
+        kind === "click"
+          ? {
+              x,
+              y,
+              start: performance.now(),
+              strength: 1.15,
+              speed: width * 0.85,
+              band: width * 0.042,
+              life: 1.35,
+            }
+          : kind === "ambient"
+            ? {
+                x,
+                y,
+                start: performance.now(),
+                strength: 0.3,
+                speed: width * 0.4,
+                band: width * 0.03,
+                life: 1.9,
+              }
+            : {
+                x,
+                y,
+                start: performance.now(),
+                strength: 0.45,
+                speed: width * 0.58,
+                band: width * 0.033,
+                life: 1.15,
+              };
+      wavesRef.current.push(wave);
+      if (wavesRef.current.length > 9) wavesRef.current.shift();
+    };
+
+    const toCanvasPoint = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = rect.width > 0 ? canvas.width / rect.width : 1;
+      const sy = rect.height > 0 ? canvas.height / rect.height : 1;
+      return {
+        x: (event.clientX - rect.left) * sx,
+        y: (event.clientY - rect.top) * sy,
+      };
+    };
+
+    const removeListeners: Array<() => void> = [];
+    if (interactive) {
+      const onEnter = (event: PointerEvent) => {
+        const p = toCanvasPoint(event);
+        hoverActive = true;
+        hoverX = p.x;
+        hoverY = p.y;
+        lastHoverWave = performance.now();
+        spawnWave(p.x, p.y, "hover");
+      };
+      const onMove = (event: PointerEvent) => {
+        const p = toCanvasPoint(event);
+        const moved = Math.hypot(p.x - hoverX, p.y - hoverY);
+        hoverActive = true;
+        hoverX = p.x;
+        hoverY = p.y;
+        const now = performance.now();
+        if (moved > canvas.width * 0.015 && now - lastHoverWave > 170) {
+          lastHoverWave = now;
+          spawnWave(p.x, p.y, "hover");
+        }
+      };
+      const onLeave = () => {
+        hoverActive = false;
+      };
+      const onDown = (event: PointerEvent) => {
+        const p = toCanvasPoint(event);
+        lastHoverWave = performance.now();
+        spawnWave(p.x, p.y, "click");
+      };
+      canvas.addEventListener("pointerenter", onEnter);
+      canvas.addEventListener("pointermove", onMove);
+      canvas.addEventListener("pointerleave", onLeave);
+      canvas.addEventListener("pointerdown", onDown);
+      removeListeners.push(() => {
+        canvas.removeEventListener("pointerenter", onEnter);
+        canvas.removeEventListener("pointermove", onMove);
+        canvas.removeEventListener("pointerleave", onLeave);
+        canvas.removeEventListener("pointerdown", onDown);
+      });
+    }
+
     let raf = 0;
-    let last = 0;
+    let lastSim = 0;
+    let needsDraw = true;
+    let hadWaves = false;
     let visible = true;
 
     const frame = (now: number) => {
-      if (visible && now - last >= STEP_MS) {
-        step();
-        draw();
-        last = now;
+      if (visible) {
+        let stepped = false;
+        if (now - lastSim >= STEP_MS) {
+          step();
+          renderBase(baseCtx);
+          lastSim = now;
+          stepped = true;
+        }
+        wavesRef.current = wavesRef.current.filter(
+          (w) => now - w.start < w.life * 1000,
+        );
+        if (ambient && !hoverActive && now >= nextAmbientWave) {
+          nextAmbientWave = now + 2600 + Math.random() * 1400;
+          spawnWave(
+            canvas.width * (0.14 + Math.random() * 0.72),
+            canvas.height * (0.16 + Math.random() * 0.68),
+            "ambient",
+          );
+        }
+        if (interactive && hoverActive && now - lastHoverWave > 620) {
+          lastHoverWave = now;
+          spawnWave(hoverX, hoverY, "hover");
+        }
+        const hasWaves = wavesRef.current.length > 0;
+        if (stepped || needsDraw || hasWaves || (hadWaves && !hasWaves)) {
+          composite(now);
+          needsDraw = false;
+        }
+        hadWaves = hasWaves;
       }
       raf = window.requestAnimationFrame(frame);
     };
@@ -542,15 +794,28 @@ export function BrailleLifeLogo({
     );
     intersection.observe(canvas);
 
-    draw();
+    renderBase(baseCtx);
+    composite(performance.now());
+    needsDraw = false;
     raf = window.requestAnimationFrame(frame);
 
     return () => {
+      for (const remove of removeListeners) remove();
       window.cancelAnimationFrame(raf);
       intersection.disconnect();
       theme.disconnect();
     };
-  }, [accent, maskGrid, paths, reducedMotion, replayKey, viewBox]);
+  }, [
+    accent,
+    ambient,
+    interactive,
+    maskGrid,
+    paths,
+    reducedMotion,
+    replayKey,
+    viewBox,
+  ]);
+
 
   const vb = paths?.length ? parseViewBox(viewBox) : null;
   const aspectRatio = maskGrid

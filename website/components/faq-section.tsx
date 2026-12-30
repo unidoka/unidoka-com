@@ -2,9 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
+import { motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/ui/container";
 import { useLanguage } from "@/providers/language-provider";
 import { cn } from "@/lib/utils";
+
+const EASE = [0.16, 1, 0.3, 1] as const;
 
 export interface FaqItem {
   questionKey: string;
@@ -32,7 +35,23 @@ export function FaqSection({
   className,
 }: FaqSectionProps) {
   const { t } = useLanguage();
+  const reduce = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const listContainer = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: reduce ? 0 : 0.075 },
+    },
+  };
+  const listItem = {
+    hidden: { opacity: 0, y: 16 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: reduce ? 0 : 0.6, ease: EASE },
+    },
+  };
 
   const handleToggle = useCallback((index: number) => {
     setActiveIndex(index);
@@ -54,22 +73,36 @@ export function FaqSection({
   return (
     <section className={cn("py-16 md:py-24", className)}>
       <Container>
-        <h2 className="relative mb-10 text-display-3 leading-[1.05]! md:text-display-2">
+        <motion.h2
+          className="relative mb-10 text-display-3 leading-[1.05]! md:text-display-2"
+          initial={reduce ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: reduce ? 0 : 0.75, ease: EASE }}
+        >
           {t(titleKey)}
-        </h2>
+        </motion.h2>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
           {/* FAQ list */}
-          <div
+          <motion.div
             className={cn(
               "flex flex-col divide-y divide-(--outline) border-y border-(--outline)",
               reversed && "lg:order-2"
             )}
+            variants={listContainer}
+            initial={reduce ? false : "hidden"}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
           >
             {items.map((item, index) => {
               const isActive = activeIndex === index;
               return (
-                <div key={index} className="group relative">
+                <motion.div
+                  key={index}
+                  variants={listItem}
+                  className="group relative"
+                >
                   <button
                     type="button"
                     onClick={() => handleToggle(index)}
@@ -113,17 +146,23 @@ export function FaqSection({
                       </p>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
+          </motion.div>
 
           {/* Image panel */}
-          <div
+          <motion.div
             className={cn(
               "relative aspect-video w-full overflow-hidden bg-(--card) border border-(--outline) lg:sticky lg:top-32",
               reversed && "lg:order-1"
             )}
+            initial={
+              reduce ? false : { opacity: 0, y: 24, scale: 0.985 }
+            }
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}
           >
             {items.map((item, index) => (
               <Image
@@ -133,15 +172,15 @@ export function FaqSection({
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className={cn(
-                  "object-cover transition-opacity duration-700 ease-out",
+                  "object-cover transition-[opacity,transform] duration-700 ease-out",
                   index === activeIndex
-                    ? "opacity-100"
-                    : "opacity-0 pointer-events-none"
+                    ? "scale-100 opacity-100"
+                    : "pointer-events-none scale-[1.04] opacity-0"
                 )}
                 priority={index === 0}
               />
             ))}
-          </div>
+          </motion.div>
         </div>
       </Container>
     </section>

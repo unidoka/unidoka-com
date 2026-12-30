@@ -21,6 +21,27 @@ export const homeTranslations: Record<Language, Record<string, string>> = {
     'home.faq_a3': 'New ways to develop, technologies of AI decentralization and technologies of graphics rendering.',
     'home.faq_q4': 'Getting horizons wider',
     'home.faq_a4': 'Making events by ourselves & collecting them in one place - everything for comfort.',
+    'home.ecosystem.title': 'Everything we build',
+    'home.ecosystem.subtitle':
+      'Vershiny, Amorfa, events and media - Unidoka projects that help specialists grow and build the future.',
+    'home.ecosystem.cta': 'Explore projects',
+    'home.ecosystem.open': 'Open',
+    'home.ecosystem.tab.vershiny': 'Vershiny',
+    'home.ecosystem.tab.amorfa': 'Amorfa',
+    'home.ecosystem.tab.events': 'Events',
+    'home.ecosystem.tab.blog': 'Blog',
+    'home.ecosystem.stat.vershiny': '4',
+    'home.ecosystem.stat.amorfa': '∞',
+    'home.ecosystem.stat.events': '360°',
+    'home.ecosystem.stat.blog': '∞',
+    'home.ecosystem.desc.vershiny':
+      'Tracks, mentorship, internships and real projects for people who want to build the future.',
+    'home.ecosystem.desc.amorfa':
+      'Open-source fullstack framework: FastAPI + Next.js, AI-first structure and one-command deploys.',
+    'home.ecosystem.desc.events':
+      'We run events ourselves and collect them in one place - everything for comfort.',
+    'home.ecosystem.desc.blog':
+      'Articles and notes on engineering, AI, design and life in the community.',
   },
   ru: {
     'home.numbers_title': 'Как мы это делаем',
@@ -42,5 +63,26 @@ export const homeTranslations: Record<Language, Record<string, string>> = {
     'home.faq_a3': 'Новые подходы к разработке, технологии децентрацилизации ИИ и технологии рендера графики.',
     'home.faq_q4': 'Расширение кругозора',
     'home.faq_a4': 'Как сами проводим мероприятия, так и собираем их в одном месте - всё для удобства.',
+    'home.ecosystem.title': 'Всё, что мы строим',
+    'home.ecosystem.subtitle':
+      'Вершины, Amorfa, события и медиа - проекты Юнидоки, которые помогают специалистам расти и создавать будущее.',
+    'home.ecosystem.cta': 'Смотреть проекты',
+    'home.ecosystem.open': 'Открыть',
+    'home.ecosystem.tab.vershiny': 'Вершины',
+    'home.ecosystem.tab.amorfa': 'Amorfa',
+    'home.ecosystem.tab.events': 'События',
+    'home.ecosystem.tab.blog': 'Медиа',
+    'home.ecosystem.stat.vershiny': '4',
+    'home.ecosystem.stat.amorfa': '∞',
+    'home.ecosystem.stat.events': '360°',
+    'home.ecosystem.stat.blog': '∞',
+    'home.ecosystem.desc.vershiny':
+      'Направления, менторство, стажировки и реальные проекты для тех, кто хочет создавать будущее.',
+    'home.ecosystem.desc.amorfa':
+      'Open-source fullstack-фреймворк: FastAPI + Next.js, AI-first структура и деплой одной командой.',
+    'home.ecosystem.desc.events':
+      'Как сами проводим мероприятия, так и собираем их в одном месте - всё для удобства.',
+    'home.ecosystem.desc.blog':
+      'Статьи и заметки о разработке, ИИ, дизайне и жизни сообщества.',
   },
 };
